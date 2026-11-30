@@ -8,6 +8,7 @@ import {
   EstadoValidacion,
   IDesembolsoReferido,
   ILoteDesembolso,
+  MOTIVO_OTRO,
   MOTIVOS_NO_APLICA,
   ValidacionDesembolso,
 } from '../../../../interfaces/aliado/desembolso';
@@ -24,6 +25,7 @@ import {
 /** Registro del lote con los valores que el usuario está editando */
 interface RegistroValidacion extends IDesembolsoReferido {
   validadoEdit: boolean | null;
+  motivoEdit: string;
   comentarioEdit: string;
 }
 
@@ -40,6 +42,7 @@ export default class DetalleLoteDesembolsoPage {
   private catalogosService = inject(CatalogosBantotalService);
 
   readonly motivosNoAplica = MOTIVOS_NO_APLICA;
+  readonly motivoOtro = MOTIVO_OTRO;
   readonly claseEstado = claseEstadoLote;
 
   private loteId = '';
@@ -143,18 +146,24 @@ export default class DetalleLoteDesembolsoPage {
       limit: Math.max(respLote.data.desembolsos, 1),
     });
 
-    this.registros.set(
-      (respDetalle?.data ?? []).map(r => ({
-        ...r,
-        validadoEdit: r.validado,
-        comentarioEdit: r.comentarioValidado ?? '',
-      }))
-    );
+    this.registros.set((respDetalle?.data ?? []).map(r => this.aRegistroEdicion(r)));
     this.pagination.update(p => ({ ...p, page: 1 }));
     this.isLoading.set(false);
   }
 
   // ─── Edición ───────────────────────────────────────────────────────────────
+
+  private aRegistroEdicion(r: IDesembolsoReferido): RegistroValidacion {
+    const guardado = (r.comentarioValidado ?? '').trim();
+    const esMotivoCatalogo = !!guardado && this.motivosNoAplica.includes(guardado) && guardado !== this.motivoOtro;
+
+    return {
+      ...r,
+      validadoEdit: r.validado,
+      motivoEdit: !guardado ? '' : esMotivoCatalogo ? guardado : this.motivoOtro,
+      comentarioEdit: guardado === this.motivoOtro ? '' : guardado,
+    };
+  }
 
   nombreCliente(r: IDesembolsoReferido): string {
     return [r.primerNombre, r.segundoNombre, r.primerApellido, r.segundoApellido].filter(Boolean).join(' ');
@@ -174,34 +183,41 @@ export default class DetalleLoteDesembolsoPage {
     return r.validadoEdit === false && !r.comentarioEdit.trim();
   }
 
-  /** Comentario guardado antes de usar el catálogo de motivos: se muestra como opción extra para no perderlo */
-  motivoFueraDeCatalogo(r: RegistroValidacion): boolean {
-    return !!r.comentarioEdit && !this.motivosNoAplica.includes(r.comentarioEdit);
-  }
-
   /** "Aplica" no lleva comentario; "No aplica" exige elegir un motivo del catálogo */
   setValidado(id: string, validado: boolean) {
     this.registros.update(lista => lista.map(r => {
       if (r.id !== id) return r;
-      const comentarioEdit = validado || !this.motivosNoAplica.includes(r.comentarioEdit) ? '' : r.comentarioEdit;
-      return { ...r, validadoEdit: validado, comentarioEdit };
+      if (validado) return { ...r, validadoEdit: true, motivoEdit: '', comentarioEdit: '' };
+      return { ...r, validadoEdit: false };
     }));
   }
 
-  setComentario(id: string, comentario: string) {
+  setMotivo(id: string, motivo: string) {
+    this.registros.update(lista => lista.map(r => {
+      if (r.id !== id) return r;
+      if (motivo === this.motivoOtro) {
+        return {
+          ...r,
+          motivoEdit: this.motivoOtro,
+          comentarioEdit: r.motivoEdit === this.motivoOtro ? r.comentarioEdit : '',
+        };
+      }
+      return { ...r, motivoEdit: motivo, comentarioEdit: motivo };
+    }));
+  }
+
+  setComentarioOtro(id: string, comentario: string) {
     this.actualizarRegistro(id, { comentarioEdit: comentario });
   }
 
   marcarPendientesComoAplica() {
     this.registros.update(lista =>
-      lista.map(r => (r.validadoEdit === null ? { ...r, validadoEdit: true, comentarioEdit: '' } : r))
+      lista.map(r => (r.validadoEdit === null ? { ...r, validadoEdit: true, motivoEdit: '', comentarioEdit: '' } : r))
     );
   }
 
   descartarCambios() {
-    this.registros.update(lista =>
-      lista.map(r => ({ ...r, validadoEdit: r.validado, comentarioEdit: r.comentarioValidado ?? '' }))
-    );
+    this.registros.update(lista => lista.map(r => this.aRegistroEdicion(r)));
   }
 
   private actualizarRegistro(id: string, cambios: Partial<RegistroValidacion>) {

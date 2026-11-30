@@ -145,18 +145,23 @@
 <ng-template #controlMotivo let-r>
     @if (editable()) {
     @if (r.validadoEdit === false) {
-    <select [ngModel]="r.comentarioEdit" (ngModelChange)="setComentario(r.id, $event)"
-        [disabled]="isSaving()"
-        class="w-full px-2 py-1 border rounded text-xs focus:outline-none focus:ring-2"
-        [class]="requiereComentario(r) ? 'border-red-500 bg-red-50 focus:ring-red-400' : 'border-gray-300 focus:ring-blue-500'">
-        <option value="" disabled>Seleccione el motivo</option>
-        @for (motivo of motivosNoAplica; track motivo) {
-        <option [value]="motivo">{{ motivo }}</option>
+    <div class="flex flex-col gap-1.5">
+        <select [ngModel]="r.motivoEdit" (ngModelChange)="setMotivo(r.id, $event)"
+            [disabled]="isSaving()"
+            class="w-full px-2 py-1 border rounded text-xs focus:outline-none focus:ring-2"
+            [class]="!r.motivoEdit ? 'border-red-500 bg-red-50 focus:ring-red-400' : 'border-gray-300 focus:ring-blue-500'">
+            <option value="" disabled>Seleccione el motivo</option>
+            @for (motivo of motivosNoAplica; track motivo) {
+            <option [value]="motivo">{{ motivo }}</option>
+            }
+        </select>
+        @if (r.motivoEdit === motivoOtro) {
+        <input type="text" [ngModel]="r.comentarioEdit" (ngModelChange)="setComentarioOtro(r.id, $event)"
+            [disabled]="isSaving()" maxlength="500" placeholder="Especifique el motivo..."
+            class="w-full px-2 py-1 border rounded text-xs focus:outline-none focus:ring-2"
+            [class]="requiereComentario(r) ? 'border-red-500 bg-red-50 focus:ring-red-400' : 'border-gray-300 focus:ring-blue-500'" />
         }
-        @if (motivoFueraDeCatalogo(r)) {
-        <option [value]="r.comentarioEdit">{{ r.comentarioEdit }}</option>
-        }
-    </select>
+    </div>
     }
     } @else {
     {{ r.comentarioValidado || '' }}

@@ -117,16 +117,15 @@ export interface ListarDesembolsosQuery {
   busqueda?: string;
 }
 
+export const MOTIVO_OTRO = 'Otro: especificar';
+
 /** Motivos para marcar un registro del lote como "No aplica"; se guardan como texto en comentarioValidado */
 export const MOTIVOS_NO_APLICA = [
   'Duplicado',
-  'No es cliente',
-  'Crédito cancelado antes de periodo de vigencia',
-  'DPI no coincide con titular en Bantotal',
-  'Referido registrado fuera del plazo contractual ( > 30 días)',
-  'Mora temprana registrada en primera cuota de desembolso',
-  'Negocio afiliado inactivo o suspendido en eManager',
-  'Monto desembolsado menor al umbral mínimo ( < Q 3,000.00)',
+  'No es cliente nuevo',
+  'Colaborador de FUNDEA',
+  'Fecha de referenciación posterior a la fecha del desembolso',
+  MOTIVO_OTRO
 ];
 
 export interface ValidacionDesembolso {
