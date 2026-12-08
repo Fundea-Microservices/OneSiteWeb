@@ -7,6 +7,8 @@ const AGENTE = {
 
 export const environment = {
     production: true,
+    version: '1.1.0',
+    versionCode: 10100,
     path: API_URL,
     apiPath: (API_URL) + 'v1',
     tokenCheckInterval: 5,  // minutos

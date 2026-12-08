@@ -7,6 +7,7 @@ import { UpperCasePipe } from '@angular/common';
 import { ConfiguracionService } from '../../../../services/config/configuracion.service';
 import { CatalogosBantotalService } from '../../../../services/api-bantotal/catalogos.service';
 import { LoadingScreenComponent } from '../../../shared/components/loading-screen/loading-screen.component';
+import { environment } from '../../../../environments/environment';
 
 @Component({
   selector: 'app-login-page',
@@ -54,11 +55,13 @@ export default class LoginPageComponent {
     isError: false
   });
 
+  readonly version = environment.version;
+  readonly versionCode = environment.versionCode;
+
   private readonly AMBIENTE_DEFAULT = 'SIN DEFINIR';
 
   entorno = signal({
     ambiente: this.AMBIENTE_DEFAULT,
-    version: '1.0.0',
     textColor: '#3c5ce8',
     bgColor: '#d1d6f0'
   });
