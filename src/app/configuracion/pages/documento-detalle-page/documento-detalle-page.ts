@@ -14,6 +14,7 @@ import { ToastrService } from 'ngx-toastr';
 import { DocumentosService } from '../../../../services/config/documentos.service';
 import { StorageService } from '../../../../services/storage.service';
 import { IDocumento, IVersionDocumento } from '../../../../interfaces/documentos/documento';
+import { ejecutarUnaVez } from '../../../shared/utils/accion-unica';
 
 @Component({
   selector: 'app-documento-detalle-page',
@@ -37,6 +38,8 @@ export default class DocumentoDetallePage {
 
   versionEdit = signal<IVersionDocumento | null>(null);
   descargandoId = signal<string | null>(null);
+  /** Eliminación en curso: bloquea los botones para no duplicar la acción. */
+  guardando = signal(false);
 
   @ViewChild('deleteVersionModal') deleteVersionModalRef!: ElementRef;
   private deleteVersionModalInstance!: Modal;
@@ -128,15 +131,17 @@ export default class DocumentoDetallePage {
     this.deleteVersionModalInstance.show();
   }
 
-  async deleteVersion() {
+  deleteVersion() {
     const item = this.versionEdit();
     if (!item?.versionId) return;
-    const resp = await this.service.deleteVersion(item.versionId);
-    if (resp?.success) {
-      this.deleteVersionModalInstance.hide();
-      const docId = this.documento()?.documentoId ?? '';
-      await this.loadVersiones(docId);
-    }
+    return ejecutarUnaVez(this.guardando, async () => {
+      const resp = await this.service.deleteVersion(item.versionId!);
+      if (resp?.success) {
+        this.deleteVersionModalInstance.hide();
+        const docId = this.documento()?.documentoId ?? '';
+        await this.loadVersiones(docId);
+      }
+    });
   }
 
   async toggleVigente(item: IVersionDocumento) {

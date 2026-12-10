@@ -121,7 +121,7 @@
         </div>
       </div>
       <div class="card-footer d-flex justify-content-end gap-2">
-        <button type="button" class="btn btn-outline-secondary btn-sm px-4" (click)="cancelar()">
+        <button type="button" class="btn btn-outline-secondary btn-sm px-4" [disabled]="isSaving()" (click)="cancelar()">
           Cancelar
         </button>
         <button type="button" class="btn btn-primary btn-sm px-5 fw-semibold"

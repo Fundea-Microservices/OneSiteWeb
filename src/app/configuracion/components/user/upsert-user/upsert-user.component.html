@@ -99,11 +99,15 @@
         </div>
 
         <div class="col-12 d-flex justify-content-end">
-            <button type="button" class="btn btn-secondary me-2" (click)="onCancel()">
+            <button type="button" class="btn btn-secondary me-2" [disabled]="guardando()" (click)="onCancel()">
                 Cancelar
             </button>
-            <button class="btn btn-primary" type="submit" [disabled]="form().invalid">
+            <button class="btn btn-primary" type="submit" [disabled]="form().invalid || guardando()">
+                @if (guardando()) {
+                <span class="spinner-border spinner-border-sm me-1" aria-hidden="true"></span> Guardando...
+                } @else {
                 {{ btnText }}
+                }
             </button>
         </div>
     </div>

@@ -290,7 +290,8 @@
                     }
                 </div>
                 <div class="modal-footer">
-                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal"
+                        [disabled]="guardando()">Cancelar</button>
                     @if (item.activo) {
                         <button type="button" class="btn btn-outline-primary"
                             [disabled]="guardando() || procesando() === item.codigo"

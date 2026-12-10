@@ -43,6 +43,8 @@ export class UpsertMetodoComponent {
 
   nuevo = input<boolean>(true);
   key = input<number>(0);
+  /** La página lo activa mientras guarda: bloquea los botones para no enviar dos veces. */
+  guardando = input<boolean>(false);
 
   validationRules: MetodoValidationRules = {
     name: [Validators.required, Validators.minLength(5)],
@@ -101,6 +103,7 @@ export class UpsertMetodoComponent {
 
 
   onSubmit() {
+    if (this.guardando()) return;
     if (this.form().valid) {
       const value: IMetodo = {
         ...this.metodo(),

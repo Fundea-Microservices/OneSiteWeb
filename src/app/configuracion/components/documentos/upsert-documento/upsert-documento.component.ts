@@ -32,6 +32,8 @@ export class UpsertDocumentoComponent {
   });
   nuevo = input<boolean>(true);
   key = input<number>(0);
+  /** La página lo activa mientras guarda: bloquea los botones para no enviar dos veces. */
+  guardando = input<boolean>(false);
 
   @Output() save = new EventEmitter<IDocumento>();
   @Output() cancel = new EventEmitter<void>();
@@ -48,7 +50,7 @@ export class UpsertDocumentoComponent {
   }
 
   onSave(ngForm: any) {
-    if (ngForm.invalid) return;
+    if (this.guardando() || ngForm.invalid) return;
     this.save.emit({ ...this.form() });
   }
 

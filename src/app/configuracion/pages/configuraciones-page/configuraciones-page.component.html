@@ -126,6 +126,7 @@
                     <app-upsert-config [configuracion]="configuracionEdit()" 
                         [nuevo]="nuevaConfiguracion()"
                         [key]="formKey()"
+                        [guardando]="guardando()"
                         (save)="upsertConfiguracion($event)"
                         (cancel)="closeModal()" />
                 </div>
@@ -147,8 +148,15 @@
                     <p>¿Estás seguro de que deseas eliminar la configuración "{{ configuracionEdit().key }}" con valor <b>{{ configuracionEdit().value }}</b>?</p>
                 </div>
                 <div class="modal-footer">
-                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
-                    <button type="button" class="btn btn-danger" (click)="deleteConfiguracion(configuracionEdit())">Eliminar</button>
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal"
+                        [disabled]="guardando()">Cancelar</button>
+                    <button type="button" class="btn btn-danger" [disabled]="guardando()"
+                        (click)="deleteConfiguracion(configuracionEdit())">
+                        @if (guardando()) {
+                        <span class="spinner-border spinner-border-sm me-1" aria-hidden="true"></span>
+                        }
+                        Eliminar
+                    </button>
                 </div>
             </div>
         </div>

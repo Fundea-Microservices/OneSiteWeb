@@ -130,9 +130,13 @@
 
     <div class="row justify-content-end">
         <div class="col-auto">
-            <button type="button" class="btn btn-secondary m-2" (click)="onCancel()">Cancelar</button>
-            <button type="submit" class="btn btn-primary m-2" [disabled]="form().invalid">
+            <button type="button" class="btn btn-secondary m-2" [disabled]="guardando()" (click)="onCancel()">Cancelar</button>
+            <button type="submit" class="btn btn-primary m-2" [disabled]="form().invalid || guardando()">
+                @if (guardando()) {
+                <span class="spinner-border spinner-border-sm me-1" aria-hidden="true"></span> Guardando...
+                } @else {
                 {{ btnText }}
+                }
             </button>
         </div>
     </div>

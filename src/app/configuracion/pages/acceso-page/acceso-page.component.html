@@ -217,7 +217,7 @@
                         [allMenus]="allMenus()" 
                         [allSubmenus]="allSubmenus()"  
                         [roles]="rolesList()"
-                        [accesosByRol]="accesosList()" (save)="onSave($event)"
+                        [accesosByRol]="accesosList()" [guardando]="guardando()" (save)="onSave($event)"
                         (cancel)="closeModal()"></app-upsert-acceso>
                 </div>
                 <div class="modal-footer">
@@ -246,8 +246,15 @@
                         
                 </div>
                 <div class="modal-footer">
-                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
-                    <button type="button" class="btn btn-danger" (click)="deleteAcceso(accesoEdit())">Eliminar</button>
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal"
+                        [disabled]="guardando()">Cancelar</button>
+                    <button type="button" class="btn btn-danger" [disabled]="guardando()"
+                        (click)="deleteAcceso(accesoEdit())">
+                        @if (guardando()) {
+                        <span class="spinner-border spinner-border-sm me-1" aria-hidden="true"></span>
+                        }
+                        Eliminar
+                    </button>
                 </div>
             </div>
         </div>

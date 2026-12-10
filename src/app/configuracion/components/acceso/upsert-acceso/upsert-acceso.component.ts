@@ -66,6 +66,8 @@ export class UpsertAccesoComponent {
 
   nuevo = input<boolean>(true);
   key = input<number>(0);
+  /** La página lo activa mientras guarda: bloquea los botones para no enviar dos veces. */
+  guardando = input<boolean>(false);
 
   allMenus = input<IMenu[]>([]); 
   allSubmenus = input<IMenu[]>([]); // Para submenús si es necesario  
@@ -122,6 +124,7 @@ export class UpsertAccesoComponent {
 
 
   onSubmit() {
+    if (this.guardando()) return;
     if (this.form().valid) {
       const value: IAcceso = {
         ...this.acceso(),

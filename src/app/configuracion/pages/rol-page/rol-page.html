@@ -111,7 +111,7 @@
                     <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
                 </div>
                 <div class="modal-body">
-                    <app-upsert-rol [rol]="rolEdit()" [nuevo]="nuevoRol()" 
+                    <app-upsert-rol [rol]="rolEdit()" [nuevo]="nuevoRol()" [guardando]="guardando()"
                     (save)="upsertRol($event)" 
                     (cancel)="closeModal()" />
                 </div>
@@ -133,8 +133,15 @@
                     <p>¿Estás seguro de que deseas eliminar el rol "{{ rolEdit().name }}"?</p>
                 </div>
                 <div class="modal-footer">
-                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
-                    <button type="button" class="btn btn-danger" (click)="deleteRol(rolEdit())">Eliminar</button>
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal"
+                        [disabled]="guardando()">Cancelar</button>
+                    <button type="button" class="btn btn-danger" [disabled]="guardando()"
+                        (click)="deleteRol(rolEdit())">
+                        @if (guardando()) {
+                        <span class="spinner-border spinner-border-sm me-1" aria-hidden="true"></span>
+                        }
+                        Eliminar
+                    </button>
                 </div>
             </div>
         </div>

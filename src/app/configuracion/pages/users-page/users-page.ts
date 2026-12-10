@@ -11,6 +11,7 @@ import { MetodoService } from '../../../../services/config/metodo.service';
 import { AuthService } from '../../../../services/auth.service';
 import { ChangePasswordComponent } from '../../components/user/change-password/change-password.component';
 import { UpsertFotoUsuarioComponent } from '../../components/user/upsert-foto/upsert-foto.component';
+import { ejecutarUnaVez } from '../../../shared/utils/accion-unica';
 
 const emptyUser: IUser = {
   userId: '',
@@ -71,6 +72,8 @@ export default class UsersPageComponent {
     totalItems: 0
   })
   isLoading = signal(false);
+  /** Crear, actualizar, eliminar o cambiar contraseña en curso: bloquea los botones para no duplicar la acción. */
+  guardando = signal(false);
   formKey = signal(Date.now());
 
   @ViewChild('upsertUsuarioModal') modalElementRef!: ElementRef;
@@ -146,14 +149,16 @@ export default class UsersPageComponent {
     this.isLoading.set(false);
   }
 
-  async deleteUsuario(user: IUser) {
-    let resp = await this.userService.deleteUser(user);
-    if (resp?.success) {
-      this.fetchData();
-      if (this.modalDeleteInstance) {
-        this.modalDeleteInstance.hide();
+  deleteUsuario(user: IUser) {
+    return ejecutarUnaVez(this.guardando, async () => {
+      let resp = await this.userService.deleteUser(user);
+      if (resp?.success) {
+        this.fetchData();
+        if (this.modalDeleteInstance) {
+          this.modalDeleteInstance.hide();
+        }
       }
-    }
+    });
   }
 
   changeActive(user: IUser, checked: boolean) {
@@ -235,17 +240,19 @@ export default class UsersPageComponent {
   }
 
   onSave(user: IUser) {
-    if (!user.userId) {
-      this.createUser(user);
-    } else {
-      this.updateUser(user);
-    }
+    return ejecutarUnaVez(this.guardando, async () => {
+      if (!user.userId) {
+        await this.createUser(user);
+      } else {
+        await this.updateUser(user);
+      }
+    });
   }
 
 
   handlePasswordChange($event: { current: string; new: string; }, userId: string) {
     console.log("🚀 ~ UsersPageComponent ~ handlePasswordChange ~ event:", $event)
-    this.changePassword($event.current, $event.new, userId);
+    ejecutarUnaVez(this.guardando, () => this.changePassword($event.current, $event.new, userId));
     return null
   }
 

@@ -242,11 +242,16 @@
                 </div>
             </div>
             <div class="modal-footer">
-                <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">Cancelar</button>
+                <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal"
+                    [disabled]="guardando()">Cancelar</button>
                 <button type="button" class="btn btn-primary btn-sm"
-                    [disabled]="!seccionIsValid()"
+                    [disabled]="!seccionIsValid() || guardando()"
                     (click)="saveSeccion()">
+                    @if (guardando()) {
+                    <span class="spinner-border spinner-border-sm me-1" aria-hidden="true"></span> Guardando...
+                    } @else {
                     {{ nuevoSeccion() ? 'Crear' : 'Guardar' }}
+                    }
                 </button>
             </div>
         </div>
@@ -266,8 +271,14 @@
                 Se eliminarán también todas sus preguntas.
             </div>
             <div class="modal-footer">
-                <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">Cancelar</button>
-                <button type="button" class="btn btn-danger btn-sm" (click)="deleteSeccion()">Eliminar</button>
+                <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal"
+                    [disabled]="guardando()">Cancelar</button>
+                <button type="button" class="btn btn-danger btn-sm" [disabled]="guardando()" (click)="deleteSeccion()">
+                    @if (guardando()) {
+                    <span class="spinner-border spinner-border-sm me-1" aria-hidden="true"></span>
+                    }
+                    Eliminar
+                </button>
             </div>
         </div>
     </div>
@@ -287,6 +298,7 @@
                     [pregunta]="preguntaEdit()"
                     [nuevo]="nuevaPregunta()"
                     [key]="formKeyPregunta()"
+                    [guardando]="guardando()"
                     (save)="onSavePregunta($event)"
                     (cancel)="preguntaModalInstance.hide()" />
             </div>
@@ -306,8 +318,14 @@
                 ¿Eliminar la pregunta <strong>{{ preguntaEdit().titulo }}</strong>?
             </div>
             <div class="modal-footer">
-                <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">Cancelar</button>
-                <button type="button" class="btn btn-danger btn-sm" (click)="deletePregunta()">Eliminar</button>
+                <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal"
+                    [disabled]="guardando()">Cancelar</button>
+                <button type="button" class="btn btn-danger btn-sm" [disabled]="guardando()" (click)="deletePregunta()">
+                    @if (guardando()) {
+                    <span class="spinner-border spinner-border-sm me-1" aria-hidden="true"></span>
+                    }
+                    Eliminar
+                </button>
             </div>
         </div>
     </div>

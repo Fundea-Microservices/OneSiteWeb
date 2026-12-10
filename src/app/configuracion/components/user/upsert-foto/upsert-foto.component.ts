@@ -67,6 +67,8 @@ export class UpsertFotoUsuarioComponent {
   }
 
   async guardar() {
+    // Doble clic: la subida anterior sigue en curso
+    if (this.cargando()) return;
     if (this.form.invalid || !this.usuarioId) {
       this.mensaje.set('Faltan datos obligatorios.');
       return;

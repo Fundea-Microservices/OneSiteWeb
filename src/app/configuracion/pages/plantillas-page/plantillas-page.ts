@@ -182,6 +182,8 @@ export default class PlantillasPage {
   }
 
   async onSavePlantilla({ datos, archivo }: PlantillaGuardar) {
+    // Doble clic: el guardado anterior sigue en curso
+    if (this.guardando()) return;
     const original = this.plantillaEdit();
     this.guardando.set(true);
     try {
@@ -231,7 +233,7 @@ export default class PlantillasPage {
 
   async deletePlantilla() {
     const item = this.plantillaEliminar();
-    if (!item) return;
+    if (!item || this.guardando()) return;
     this.guardando.set(true);
     try {
       const resp = await this.plantillasService.deletePlantilla(item.codigo);

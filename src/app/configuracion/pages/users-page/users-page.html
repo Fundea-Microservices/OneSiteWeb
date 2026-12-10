@@ -126,7 +126,8 @@
                 </div>
                 <div class="modal-body">
                     <app-upsert-user [user]="usuarioEdit()" [nuevo]="nuevoUsuario()" [key]="formKey()"
-                        [roles]="rolesList()" [metodos]="metodosList()" (save)="onSave($event)"
+                        [roles]="rolesList()" [metodos]="metodosList()" [guardando]="guardando()"
+                        (save)="onSave($event)"
                         (cancel)="closeModal()"></app-upsert-user>
                 </div>
                 <div class="modal-footer">
@@ -149,9 +150,15 @@
                     <p>Nombre completo: {{ usuarioEdit().fullName }}</p>
                 </div>
                 <div class="modal-footer">
-                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
-                    <button type="button" class="btn btn-danger"
-                        (click)="deleteUsuario(usuarioEdit())">Eliminar</button>
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal"
+                        [disabled]="guardando()">Cancelar</button>
+                    <button type="button" class="btn btn-danger" [disabled]="guardando()"
+                        (click)="deleteUsuario(usuarioEdit())">
+                        @if (guardando()) {
+                        <span class="spinner-border spinner-border-sm me-1" aria-hidden="true"></span>
+                        }
+                        Eliminar
+                    </button>
                 </div>
             </div>
         </div>
@@ -167,7 +174,7 @@
                     <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
                 </div>
                 <div class="modal-body">
-                    <app-change-password (cancel)="closeModal()" [key]="formKey()"
+                    <app-change-password (cancel)="closeModal()" [key]="formKey()" [guardando]="guardando()"
                         (changePassword)="handlePasswordChange($event, usuarioEdit().userId)" [isAdmin]="true">
                     </app-change-password>
                 </div>

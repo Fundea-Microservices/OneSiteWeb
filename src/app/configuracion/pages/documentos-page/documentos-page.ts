@@ -14,6 +14,7 @@ import { DocumentosService } from '../../../../services/config/documentos.servic
 import { IDocumento } from '../../../../interfaces/documentos/documento';
 import { PaginationAllComponent } from '../../../shared/components/pagination-all/pagination-all';
 import { UpsertDocumentoComponent } from '../../components/documentos/upsert-documento/upsert-documento.component';
+import { ejecutarUnaVez } from '../../../shared/utils/accion-unica';
 
 @Component({
   selector: 'app-documentos-page',
@@ -27,6 +28,8 @@ export default class DocumentosPage {
   private cdr = inject(ChangeDetectorRef);
 
   isLoading = signal(false);
+  /** Crear, actualizar o eliminar en curso: bloquea los botones para no duplicar la acción. */
+  guardando = signal(false);
   nuevo = signal(true);
   documentoList = signal<IDocumento[]>([]);
   pagination = signal<IPagination>({ page: 1, pageSize: 10, totalItems: 0, totalPages: 0 });
@@ -108,21 +111,20 @@ export default class DocumentosPage {
     this.upsertModalInstance.show();
   }
 
-  async onSaveDocumento(data: IDocumento) {
-    this.isLoading.set(true);
-    try {
-      const resp = this.nuevo()
-        ? await this.documentosService.createDocumento(data)
-        : await this.documentosService.updateDocumento(data);
-      if (resp?.success) {
-        this.upsertModalInstance?.hide();
-        this.isLoading.set(false);
-        this.fetchData();
+  onSaveDocumento(data: IDocumento) {
+    return ejecutarUnaVez(this.guardando, async () => {
+      try {
+        const resp = this.nuevo()
+          ? await this.documentosService.createDocumento(data)
+          : await this.documentosService.updateDocumento(data);
+        if (resp?.success) {
+          this.upsertModalInstance?.hide();
+          this.fetchData();
+        }
+      } finally {
+        this.cdr.markForCheck();
       }
-    } finally {
-      this.isLoading.set(false);
-      this.cdr.markForCheck();
-    }
+    });
   }
 
   openDeleteModal(item: IDocumento) {
@@ -133,13 +135,15 @@ export default class DocumentosPage {
     this.deleteModalInstance.show();
   }
 
-  async deleteDocumento() {
+  deleteDocumento() {
     const item = this.documentoEdit();
     if (!item.documentoId) return;
-    const resp = await this.documentosService.deleteDocumento(item.documentoId);
-    if (resp?.success) {
-      this.fetchData();
-      this.deleteModalInstance?.hide();
-    }
+    return ejecutarUnaVez(this.guardando, async () => {
+      const resp = await this.documentosService.deleteDocumento(item.documentoId!);
+      if (resp?.success) {
+        this.fetchData();
+        this.deleteModalInstance?.hide();
+      }
+    });
   }
 }

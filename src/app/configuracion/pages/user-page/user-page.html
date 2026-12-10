@@ -105,7 +105,7 @@
                 </div>
                 <div class="modal-body">
                     <app-change-password
-                      (cancel)="closeModal()"
+                      (cancel)="closeModal()" [guardando]="guardando()"
                       (changePassword)="handlePasswordChange($event)">
                     </app-change-password>
                 </div>

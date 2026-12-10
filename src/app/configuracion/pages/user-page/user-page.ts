@@ -6,6 +6,7 @@ import { Modal } from 'bootstrap';
 import { Router } from '@angular/router';
 import { UpsertFotoUsuarioComponent } from '../../components/user/upsert-foto/upsert-foto.component';
 import { StorageService } from '../../../../services/storage.service';
+import { ejecutarUnaVez } from '../../../shared/utils/accion-unica';
 
 @Component({
   selector: 'app-user-page',
@@ -28,6 +29,8 @@ export default class UserPageComponent {
 
   public router = inject(Router);
   formKey = signal(Date.now());
+  /** Cambio de contraseña en curso: bloquea los botones para no enviarlo dos veces. */
+  guardando = signal(false);
 
   /** Solo existe para usuarios internos (el modal no se renderiza para externos) */
   @ViewChild('changePasswordModal') modalElementRef?: ElementRef;
@@ -64,7 +67,7 @@ export default class UserPageComponent {
 
   handlePasswordChange($event: { current: string; new: string; }) {
     if ($event.current && $event.new) {
-      this.changePassword($event.current, $event.new);
+      ejecutarUnaVez(this.guardando, () => this.changePassword($event.current, $event.new));
     }
 
     return null

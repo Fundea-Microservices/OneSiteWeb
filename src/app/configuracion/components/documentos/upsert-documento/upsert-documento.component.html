@@ -67,11 +67,16 @@
     </div>
 
     <div class="col-12 mt-3 pt-3 border-top d-flex justify-content-end gap-2">
-        <button type="button" class="btn btn-outline-secondary px-4 rounded-lg" (click)="onCancel()">
+        <button type="button" class="btn btn-outline-secondary px-4 rounded-lg" [disabled]="guardando()"
+            (click)="onCancel()">
             Cancelar
         </button>
-        <button type="submit" class="btn btn-primary px-5 rounded-lg fw-semibold">
+        <button type="submit" class="btn btn-primary px-5 rounded-lg fw-semibold" [disabled]="guardando()">
+            @if (guardando()) {
+            <span class="spinner-border spinner-border-sm me-1" aria-hidden="true"></span> Guardando...
+            } @else {
             {{ nuevo() ? 'Guardar Documento' : 'Actualizar Cambios' }}
+            }
         </button>
     </div>
 

@@ -36,6 +36,8 @@ export class UpsertConfigComponent {
 
   nuevo = input<boolean>(true);
   key = input<number>(0);
+  /** La página lo activa mientras guarda: bloquea los botones para no enviar dos veces. */
+  guardando = input<boolean>(false);
   arrayValues = signal<string[]>([]);
   objectValues = signal<basicObject[]>([]);
 
@@ -131,6 +133,7 @@ export class UpsertConfigComponent {
 });
 
   onSubmit() {
+    if (this.guardando()) return;
     if (this.form().get('type')?.value === 'string' || this.form().get('type')?.value === 'boolean' || this.form().get('type')?.value === 'number') {
       // Convertir value a string
       const value = this.form().get('value')?.value;

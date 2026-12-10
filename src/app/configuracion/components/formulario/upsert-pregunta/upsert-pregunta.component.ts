@@ -40,6 +40,8 @@ export class UpsertPreguntaComponent {
   });
   nuevo = input<boolean>(true);
   key = input<number>(0);
+  /** La página lo activa mientras guarda: bloquea los botones para no enviar dos veces. */
+  guardando = input<boolean>(false);
 
   @Output() save = new EventEmitter<FormPregunta>();
   @Output() cancel = new EventEmitter<void>();
@@ -74,7 +76,7 @@ export class UpsertPreguntaComponent {
   isValid = computed(() => !!this.form().titulo?.trim() && !!this.form().tipo);
 
   onSubmit() {
-    if (!this.isValid) return;
+    if (this.guardando() || !this.isValid()) return;
     this.save.emit(this.form());
   }
 }

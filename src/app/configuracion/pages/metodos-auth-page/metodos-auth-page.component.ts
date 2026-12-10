@@ -7,6 +7,7 @@ import { MetodoService } from '../../../../services/config/metodo.service';
 import { IMetodo } from '../../../../interfaces/metodo';
 import { UpsertMetodoComponent } from "../../components/metodo/upsert-metodo/upsert-metodo.component";
 import { empty } from 'rxjs';
+import { ejecutarUnaVez } from '../../../shared/utils/accion-unica';
 
 const emptyMetodo: IMetodo = {
     metodoId: '',
@@ -39,6 +40,8 @@ export default class MetodosAuthPageComponent {
     totalItems: 0
   })
   isLoading = signal(false);
+  /** Crear, actualizar o eliminar en curso: bloquea los botones para no duplicar la acción. */
+  guardando = signal(false);
   formKey = signal(Date.now());
 
   @ViewChild('upsertModal') modalElementRef!: ElementRef;
@@ -84,14 +87,16 @@ export default class MetodosAuthPageComponent {
     this.isLoading.set(false);
   }
 
-  async deleteMetodo(metodo: IMetodo) {
-    let resp = await this.metodoService.deleteMetodo(metodo);
-    if (resp?.success) {
-      this.fetchData();
-      if (this.modalDeleteInstance) {
-        this.modalDeleteInstance.hide();
+  deleteMetodo(metodo: IMetodo) {
+    return ejecutarUnaVez(this.guardando, async () => {
+      let resp = await this.metodoService.deleteMetodo(metodo);
+      if (resp?.success) {
+        this.fetchData();
+        if (this.modalDeleteInstance) {
+          this.modalDeleteInstance.hide();
+        }
       }
-    }
+    });
   }
 
   changeActive(metodo: IMetodo, checked: boolean) {
@@ -123,12 +128,14 @@ export default class MetodosAuthPageComponent {
     this.fetchData();
   }
 
-  async upsertMetodo(metodo: IMetodo) {
-    if (!metodo.metodoId) {
-      this.createMetodo(metodo);
-    } else {
-      this.updateMetodo(metodo);
-    }
+  upsertMetodo(metodo: IMetodo) {
+    return ejecutarUnaVez(this.guardando, async () => {
+      if (!metodo.metodoId) {
+        await this.createMetodo(metodo);
+      } else {
+        await this.updateMetodo(metodo);
+      }
+    });
   }
 
   openModal(nuevo: boolean = true, metodo: IMetodo = emptyMetodo) {

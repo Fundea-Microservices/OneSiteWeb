@@ -233,11 +233,16 @@
                     </div>
 
                     <div class="col-12 mt-4 pt-3 border-top d-flex justify-content-end gap-2">
-                        <button type="button" class="btn btn-outline-secondary px-4 rounded-lg" data-bs-dismiss="modal">
+                        <button type="button" class="btn btn-outline-secondary px-4 rounded-lg" data-bs-dismiss="modal"
+                            [disabled]="guardando()">
                             Cancelar
                         </button>
-                        <button type="submit" class="btn btn-primary px-5 rounded-lg fw-semibold" [disabled]="isLoading()">
+                        <button type="submit" class="btn btn-primary px-5 rounded-lg fw-semibold" [disabled]="guardando()">
+                            @if (guardando()) {
+                            <span class="spinner-border spinner-border-sm me-1" aria-hidden="true"></span> Guardando...
+                            } @else {
                             {{ nuevo() ? 'Guardar Formulario' : 'Actualizar Cambios' }}
+                            }
                         </button>
                     </div>
                 </form>
@@ -258,8 +263,15 @@
                 <p class="text-gray-600">¿Estás seguro de que deseas eliminar <strong>"{{ formEdit().nombre }}"</strong>? Esta acción no se puede deshacer.</p>
             </div>
             <div class="modal-footer border-0 pt-0">
-                <button type="button" class="btn btn-secondary px-4 rounded-lg" data-bs-dismiss="modal">Cancelar</button>
-                <button type="button" class="btn btn-danger px-4 rounded-lg" (click)="deleteForm()">Eliminar</button>
+                <button type="button" class="btn btn-secondary px-4 rounded-lg" data-bs-dismiss="modal"
+                    [disabled]="guardando()">Cancelar</button>
+                <button type="button" class="btn btn-danger px-4 rounded-lg" [disabled]="guardando()"
+                    (click)="deleteForm()">
+                    @if (guardando()) {
+                    <span class="spinner-border spinner-border-sm me-1" aria-hidden="true"></span>
+                    }
+                    Eliminar
+                </button>
             </div>
         </div>
     </div>

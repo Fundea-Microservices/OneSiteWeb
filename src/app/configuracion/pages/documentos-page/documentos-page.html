@@ -187,6 +187,7 @@
                     [documento]="documentoEdit()"
                     [nuevo]="nuevo()"
                     [key]="formKey()"
+                    [guardando]="guardando()"
                     (save)="onSaveDocumento($event)"
                     (cancel)="closeUpsertModal()" />
             </div>
@@ -206,8 +207,15 @@
                 <p class="text-gray-600">¿Estás seguro de que deseas eliminar <strong>"{{ documentoEdit().nombre }}"</strong>? Esta acción no se puede deshacer.</p>
             </div>
             <div class="modal-footer border-0 pt-0">
-                <button type="button" class="btn btn-secondary px-4 rounded-lg" data-bs-dismiss="modal">Cancelar</button>
-                <button type="button" class="btn btn-danger px-4 rounded-lg" (click)="deleteDocumento()">Eliminar</button>
+                <button type="button" class="btn btn-secondary px-4 rounded-lg" data-bs-dismiss="modal"
+                    [disabled]="guardando()">Cancelar</button>
+                <button type="button" class="btn btn-danger px-4 rounded-lg" [disabled]="guardando()"
+                    (click)="deleteDocumento()">
+                    @if (guardando()) {
+                    <span class="spinner-border spinner-border-sm me-1" aria-hidden="true"></span>
+                    }
+                    Eliminar
+                </button>
             </div>
         </div>
     </div>

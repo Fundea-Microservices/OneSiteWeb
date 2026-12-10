@@ -37,6 +37,8 @@ export class UpsertRolComponent {
   });
 
   nuevo = input<boolean>(true);
+  /** La página lo activa mientras guarda: bloquea los botones para no enviar dos veces. */
+  guardando = input<boolean>(false);
 
   validationRules: RolValidationRules = {
     name: [Validators.required, Validators.minLength(5)],
@@ -81,6 +83,7 @@ export class UpsertRolComponent {
  
 
   onSubmit() {
+    if (this.guardando()) return;
     if (this.form().valid) {
       const value: IRol = {
         ...this.rol(),

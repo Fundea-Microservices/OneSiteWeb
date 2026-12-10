@@ -9,6 +9,7 @@ import { Modal } from 'bootstrap';
 import { PaginationComponent } from '../../../shared/components/pagination/pagination';
 import { MenuService } from '../../../../services/config/menu.service';
 import { UpsertAccesoComponent } from "../../components/acceso/upsert-acceso/upsert-acceso.component";
+import { ejecutarUnaVez } from '../../../shared/utils/accion-unica';
 
 const emptyAcceso: IAcceso = {
   accesoId: '',
@@ -71,6 +72,8 @@ export default class AccesoPageComponent {
   accesoEdit = signal<IAcceso>(emptyAcceso);
 
   isLoading = signal(false);
+  /** Crear, actualizar o eliminar en curso: bloquea los botones para no duplicar la acción. */
+  guardando = signal(false);
   formKey = signal(Date.now());
 
   @ViewChild('upsertModal') modalElementRef!: ElementRef;
@@ -186,14 +189,16 @@ export default class AccesoPageComponent {
     this.isLoading.set(false);
   }
 
-  async deleteAcceso(acceso: IAcceso) {
-    let resp = await this.accesoService.deleteAcceso(acceso);
-    if (resp?.success) {
-      this.fetchData();
-      if (this.modalDeleteInstance) {
-        this.modalDeleteInstance.hide();
+  deleteAcceso(acceso: IAcceso) {
+    return ejecutarUnaVez(this.guardando, async () => {
+      let resp = await this.accesoService.deleteAcceso(acceso);
+      if (resp?.success) {
+        this.fetchData();
+        if (this.modalDeleteInstance) {
+          this.modalDeleteInstance.hide();
+        }
       }
-    }
+    });
   }
 
   changeActive(acceso: IAcceso, checked: boolean) {
@@ -269,11 +274,13 @@ export default class AccesoPageComponent {
   }
 
   onSave(acceso: IAcceso) {
-    if (!acceso.accesoId) {
-      this.createAcceso(acceso);
-    } else {
-      this.updateAcceso(acceso);
-    }
+    return ejecutarUnaVez(this.guardando, async () => {
+      if (!acceso.accesoId) {
+        await this.createAcceso(acceso);
+      } else {
+        await this.updateAcceso(acceso);
+      }
+    });
   }
 
   rolActual(): IRol {

@@ -8,6 +8,7 @@ import { IMenu } from '../../../../interfaces/auth';
 import { MenuService } from '../../../../services/config/menu.service';
 import { MenuTablaComponent } from "../../components/menu/menu-tabla/menu-tabla.component";
 import { UpsertMenuComponent } from "../../components/menu/upsert-menu/upsert-menu.component";
+import { ejecutarUnaVez } from '../../../shared/utils/accion-unica';
 
 const emptyMenu: IMenu = {
     menuId: '',
@@ -51,6 +52,8 @@ export default class MenuPageComponent {
   })
   isLoading = signal(false);
   isLoading2 = signal(false);
+  /** Crear, actualizar o eliminar en curso: bloquea los botones para no duplicar la acción. */
+  guardando = signal(false);
   formKey = signal(Date.now());
 
   @ViewChild('upsertModal') modalElementRef!: ElementRef;
@@ -114,15 +117,17 @@ export default class MenuPageComponent {
     this.isLoading2.set(false);
   }
 
-  async deleteMenu(menu: IMenu) {
-    let resp = await this.menuService.deleteMenu(menu);
-    if (resp?.success) {
-      this.fetchDataMenu();
-      this.fetchDataSubmenu()
-      if (this.modalDeleteInstance) {
-        this.modalDeleteInstance.hide();
+  deleteMenu(menu: IMenu) {
+    return ejecutarUnaVez(this.guardando, async () => {
+      let resp = await this.menuService.deleteMenu(menu);
+      if (resp?.success) {
+        this.fetchDataMenu();
+        this.fetchDataSubmenu()
+        if (this.modalDeleteInstance) {
+          this.modalDeleteInstance.hide();
+        }
       }
-    }
+    });
   }
 
   changeActive(menu: IMenu) {
@@ -162,16 +167,18 @@ export default class MenuPageComponent {
     this.fetchDataSubmenu();
   }
 
-  async upsertMenu(menu: IMenu) {
-    // Si el pathWeb no empieza con '/', lo agregamos
-    if (menu.pathWeb && !menu.pathWeb.startsWith('/')) {
-      menu.pathWeb = '/' + menu.pathWeb;
-    }
-    if (!menu.menuId) {
-      this.createMenu(menu);
-    } else {
-      this.updateMenu(menu);
-    }
+  upsertMenu(menu: IMenu) {
+    return ejecutarUnaVez(this.guardando, async () => {
+      // Si el pathWeb no empieza con '/', lo agregamos
+      if (menu.pathWeb && !menu.pathWeb.startsWith('/')) {
+        menu.pathWeb = '/' + menu.pathWeb;
+      }
+      if (!menu.menuId) {
+        await this.createMenu(menu);
+      } else {
+        await this.updateMenu(menu);
+      }
+    });
   }
 
   openModal(nuevo: boolean = true, menu: IMenu = emptyMenu) {

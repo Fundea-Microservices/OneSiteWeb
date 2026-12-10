@@ -35,6 +35,8 @@ export class UpsertCarrouselComponent {
   });
 
   nuevo = input<boolean>(true);
+  /** La página lo activa mientras guarda: bloquea los botones para no enviar dos veces. */
+  guardando = input<boolean>(false);
 
   readonly codigoOpciones: { value: string; label: string }[] = [
     { value: '', label: 'Todos' },
@@ -143,6 +145,7 @@ export class UpsertCarrouselComponent {
   }
 
   onSubmit(): void {
+    if (this.guardando()) return;
     const f = this.form();
     f.markAllAsTouched();
 

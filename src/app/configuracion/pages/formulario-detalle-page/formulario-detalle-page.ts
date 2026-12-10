@@ -21,6 +21,7 @@ import {
 } from '../../../../interfaces/configuracion';
 import { UpsertPreguntaComponent } from '../../components/formulario/upsert-pregunta/upsert-pregunta.component';
 import { RenderFormularioComponent } from '../../components/formulario/render-formulario/render-formulario.component';
+import { ejecutarUnaVez } from '../../../shared/utils/accion-unica';
 
 @Component({
   selector: 'app-formulario-detalle-page',
@@ -42,6 +43,8 @@ export default class FormularioDetallePage {
   tipoConOpciones: TipoPregunta[] = ['SELECT', 'CHECKBOX', 'RADIO'];
 
   isLoading = signal(false);
+  /** Crear, actualizar o eliminar secciones/preguntas en curso: bloquea los botones para no duplicar la acción. */
+  guardando = signal(false);
 
   encabezado = signal<FormEncabezado | null>(null);
   secciones = signal<FormSeccion[]>([]);
@@ -192,24 +195,26 @@ export default class FormularioDetallePage {
     this.seccionModalInstance.show();
   }
 
-  async saveSeccion() {
+  saveSeccion() {
     const data = this.seccionEdit();
     if (!data.nombre || !data.titulo) return;
 
-    const resp = this.nuevoSeccion()
-      ? await this.service.createSeccion(data)
-      : await this.service.updateSeccion(data);
+    return ejecutarUnaVez(this.guardando, async () => {
+      const resp = this.nuevoSeccion()
+        ? await this.service.createSeccion(data)
+        : await this.service.updateSeccion(data);
 
-    if (resp?.success) {
-      this.seccionModalInstance.hide();
-      await this.loadSecciones(this.encabezado()!.formId!);
+      if (resp?.success) {
+        this.seccionModalInstance.hide();
+        await this.loadSecciones(this.encabezado()!.formId!);
 
-      // Si editamos, refrescar preguntas si la sección estaba abierta
-      if (!this.nuevoSeccion() && data.seccionId && this.seccionActivaId() === data.seccionId) {
-        await this.loadPreguntas(data.seccionId);
+        // Si editamos, refrescar preguntas si la sección estaba abierta
+        if (!this.nuevoSeccion() && data.seccionId && this.seccionActivaId() === data.seccionId) {
+          await this.loadPreguntas(data.seccionId);
+        }
+        this.cdr.markForCheck();
       }
-      this.cdr.markForCheck();
-    }
+    });
   }
 
   openDeleteSeccionModal(seccion: FormSeccion) {
@@ -217,16 +222,18 @@ export default class FormularioDetallePage {
     this.deleteSeccionModalInstance.show();
   }
 
-  async deleteSeccion() {
+  deleteSeccion() {
     const id = this.seccionEdit().seccionId;
     if (!id) return;
-    const resp = await this.service.deleteSeccion(id);
-    if (resp?.success) {
-      this.deleteSeccionModalInstance.hide();
-      if (this.seccionActivaId() === id) this.seccionActivaId.set(null);
-      await this.loadSecciones(this.encabezado()!.formId!);
-      this.cdr.markForCheck();
-    }
+    return ejecutarUnaVez(this.guardando, async () => {
+      const resp = await this.service.deleteSeccion(id);
+      if (resp?.success) {
+        this.deleteSeccionModalInstance.hide();
+        if (this.seccionActivaId() === id) this.seccionActivaId.set(null);
+        await this.loadSecciones(this.encabezado()!.formId!);
+        this.cdr.markForCheck();
+      }
+    });
   }
 
   // ── Pregunta CRUD ──────────────────────────────────────────────
@@ -239,15 +246,17 @@ export default class FormularioDetallePage {
     this.preguntaModalInstance.show();
   }
 
-  async onSavePregunta(data: FormPregunta) {
-    const resp = this.nuevaPregunta()
-      ? await this.service.createPregunta(data)
-      : await this.service.updatePregunta(data);
-    if (resp?.success) {
-      this.preguntaModalInstance.hide();
-      await this.loadPreguntas(data.seccionId);
-      this.cdr.markForCheck();
-    }
+  onSavePregunta(data: FormPregunta) {
+    return ejecutarUnaVez(this.guardando, async () => {
+      const resp = this.nuevaPregunta()
+        ? await this.service.createPregunta(data)
+        : await this.service.updatePregunta(data);
+      if (resp?.success) {
+        this.preguntaModalInstance.hide();
+        await this.loadPreguntas(data.seccionId);
+        this.cdr.markForCheck();
+      }
+    });
   }
 
   openDeletePreguntaModal(pregunta: FormPregunta) {
@@ -255,15 +264,17 @@ export default class FormularioDetallePage {
     this.deletePreguntaModalInstance.show();
   }
 
-  async deletePregunta() {
+  deletePregunta() {
     const data = this.preguntaEdit();
     if (!data.preguntaId) return;
-    const resp = await this.service.deletePregunta(data.preguntaId);
-    if (resp?.success) {
-      this.deletePreguntaModalInstance.hide();
-      await this.loadPreguntas(data.seccionId);
-      this.cdr.markForCheck();
-    }
+    return ejecutarUnaVez(this.guardando, async () => {
+      const resp = await this.service.deletePregunta(data.preguntaId!);
+      if (resp?.success) {
+        this.deletePreguntaModalInstance.hide();
+        await this.loadPreguntas(data.seccionId);
+        this.cdr.markForCheck();
+      }
+    });
   }
 
   async togglePreguntaField(pregunta: FormPregunta, field: 'obligatorio' | 'visible' | 'activo') {

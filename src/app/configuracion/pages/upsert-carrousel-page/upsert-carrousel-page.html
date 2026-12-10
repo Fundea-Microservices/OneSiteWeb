@@ -25,6 +25,7 @@
                 <app-upsert-carrousel
                     [carousel]="carouselData()"
                     [nuevo]="nuevo()"
+                    [guardando]="guardando()"
                     (save)="onSave($event)"
                     (cancel)="onCancel()"
                     (liveChange)="onLiveChange($event)"

@@ -7,6 +7,7 @@ import { IConfiguracion } from '../../../../interfaces/configuracion';
 import { ConfiguracionService } from '../../../../services/config/configuracion.service';
 import { UpsertAccesoComponent } from "../../components/acceso/upsert-acceso/upsert-acceso.component";
 import { UpsertConfigComponent } from "../../components/configuraciones/upsert-config/upsert-config.component";
+import { ejecutarUnaVez } from '../../../shared/utils/accion-unica';
 
 const emptyConfiguracion: IConfiguracion = {
     configId: '',
@@ -37,6 +38,8 @@ export default class ConfiguracionesPageComponent {
     totalItems: 0
   });
   isLoading = signal(false);
+  /** Crear, actualizar o eliminar en curso: bloquea los botones para no duplicar la acción. */
+  guardando = signal(false);
   formKey = signal(Date.now());
 
   @ViewChild('upsertModal') modalElementRef!: ElementRef;
@@ -82,14 +85,16 @@ export default class ConfiguracionesPageComponent {
     this.isLoading.set(false);
   }
 
-  async deleteConfiguracion(config: IConfiguracion) {
-    let resp = await this.configService.deleteConfiguracion(config);
-    if (resp?.success) {
-      this.fetchData();
-      if (this.modalDeleteInstance) {
-        this.modalDeleteInstance.hide();
+  deleteConfiguracion(config: IConfiguracion) {
+    return ejecutarUnaVez(this.guardando, async () => {
+      let resp = await this.configService.deleteConfiguracion(config);
+      if (resp?.success) {
+        this.fetchData();
+        if (this.modalDeleteInstance) {
+          this.modalDeleteInstance.hide();
+        }
       }
-    }
+    });
   }
 
   changeActive(config: IConfiguracion, checked: boolean) {
@@ -122,12 +127,14 @@ export default class ConfiguracionesPageComponent {
     this.fetchData();
   }
 
-  async upsertConfiguracion(config: IConfiguracion) {
-    if (!config.configId) {
-      this.createConfiguracion(config);
-    } else {
-      this.updateConfiguracion(config);
-    }
+  upsertConfiguracion(config: IConfiguracion) {
+    return ejecutarUnaVez(this.guardando, async () => {
+      if (!config.configId) {
+        await this.createConfiguracion(config);
+      } else {
+        await this.updateConfiguracion(config);
+      }
+    });
   }
 
   openModal(nuevo: boolean = true, configuracion: IConfiguracion = emptyConfiguracion) {

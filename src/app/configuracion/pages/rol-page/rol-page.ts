@@ -6,6 +6,7 @@ import { UpsertRolComponent } from "../../components/rol/upsert-rol/upsert-rol";
 import { PaginationComponent } from '../../../shared/components/pagination/pagination';
 import { DatePipe } from '@angular/common';
 import { Modal } from 'bootstrap'; // Bootstrap v5.x
+import { ejecutarUnaVez } from '../../../shared/utils/accion-unica';
 
 @Component({
   selector: 'app-rol-page',
@@ -34,6 +35,8 @@ export default class RolPageComponent {
     totalItems: 0
   })
   isLoading = signal(false);
+  /** Crear, actualizar o eliminar en curso: bloquea los botones para no duplicar la acción. */
+  guardando = signal(false);
 
   @ViewChild('upsertRolModal') modalElementRef!: ElementRef;
   private modalUpsertInstance!: bootstrap.Modal;
@@ -86,14 +89,16 @@ export default class RolPageComponent {
     this.isLoading.set(false);
   }
 
-  async deleteRol(rol: IRol) {
-    let resp = await this.rolService.deleteRol(rol);
-    if (resp?.success) {
-      this.fetchData();
-      if (this.modalDeleteInstance) {
-        this.modalDeleteInstance.hide();
+  deleteRol(rol: IRol) {
+    return ejecutarUnaVez(this.guardando, async () => {
+      let resp = await this.rolService.deleteRol(rol);
+      if (resp?.success) {
+        this.fetchData();
+        if (this.modalDeleteInstance) {
+          this.modalDeleteInstance.hide();
+        }
       }
-    }
+    });
   }
 
   changeActive(rol: IRol, checked: boolean) {
@@ -137,12 +142,14 @@ export default class RolPageComponent {
     this.fetchData();
   }
 
-  async upsertRol(rol: IRol) {
-    if (!rol.rolId) {
-      this.createRol(rol);
-    } else {
-      this.updateRol(rol);
-    }
+  upsertRol(rol: IRol) {
+    return ejecutarUnaVez(this.guardando, async () => {
+      if (!rol.rolId) {
+        await this.createRol(rol);
+      } else {
+        await this.updateRol(rol);
+      }
+    });
   }
 
   openModal(nuevo: boolean = true, rol: IRol = { rolId: '', name: '', active: true, guest: false, }) {

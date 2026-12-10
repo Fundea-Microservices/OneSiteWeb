@@ -15,6 +15,7 @@ import { CarouselService } from '../../../../services/config/carousel.service';
 import { Carousel } from '../../../../interfaces/carousel';
 import { PaginationAllComponent } from '../../../shared/components/pagination-all/pagination-all';
 import { environment } from '../../../../environments/environment';
+import { ejecutarUnaVez } from '../../../shared/utils/accion-unica';
 
 @Component({
   selector: 'app-carrousel-page',
@@ -29,6 +30,8 @@ export default class CarrouselPage {
   private router = inject(Router);
 
   isLoading = signal(false);
+  /** Eliminación en curso: bloquea los botones para no duplicar la acción. */
+  guardando = signal(false);
   carouselList = signal<Carousel[]>([]);
   pagination = signal<IPagination>({ page: 1, pageSize: 10, totalItems: 0, totalPages: 0 });
   carouselEdit = signal<Carousel>(this.emptyCarousel());
@@ -130,13 +133,15 @@ export default class CarrouselPage {
     this.deleteModalInstance.show();
   }
 
-  async deleteCarousel() {
+  deleteCarousel() {
     const item = this.carouselEdit();
     if (!item.carouselId) return;
-    const resp = await this.carouselService.deleteCarousel({ carouselId: item.carouselId });
-    if (resp?.success) {
-      this.fetchData();
-      this.deleteModalInstance?.hide();
-    }
+    return ejecutarUnaVez(this.guardando, async () => {
+      const resp = await this.carouselService.deleteCarousel({ carouselId: item.carouselId });
+      if (resp?.success) {
+        this.fetchData();
+        this.deleteModalInstance?.hide();
+      }
+    });
   }
 }

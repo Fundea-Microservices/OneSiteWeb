@@ -15,6 +15,7 @@ import { Modal } from 'bootstrap';
 import { FormulariosService } from '../../../../services/config/formularios.service';
 import { FormEncabezado } from '../../../../interfaces/configuracion';
 import { PaginationAllComponent } from '../../../shared/components/pagination-all/pagination-all';
+import { ejecutarUnaVez } from '../../../shared/utils/accion-unica';
 
 @Component({
   selector: 'app-formulario-gesion-page',
@@ -28,6 +29,8 @@ export default class FormularioGesionPage {
   private cdr = inject(ChangeDetectorRef);
 
   isLoading = signal(false);
+  /** Crear, actualizar o eliminar en curso: bloquea los botones para no duplicar la acción. */
+  guardando = signal(false);
   nuevo = signal(true);
   formList = signal<FormEncabezado[]>([]);
   pagination = signal<IPagination>({ page: 1, pageSize: 10, totalItems: 0, totalPages: 0 });
@@ -118,27 +121,26 @@ export default class FormularioGesionPage {
     this.upsertModalInstance.show();
   }
 
-  async saveForm() {
+  saveForm() {
     const data = this.formEdit();
     if (!data.nombre) return;
 
-    this.isLoading.set(true);
-    try {
-      const resp = this.nuevo()
-        ? await this.formulariosService.createFormEncabezado(data)
-        : await this.formulariosService.updateFormEncabezado(data);
+    return ejecutarUnaVez(this.guardando, async () => {
+      try {
+        const resp = this.nuevo()
+          ? await this.formulariosService.createFormEncabezado(data)
+          : await this.formulariosService.updateFormEncabezado(data);
 
-      if (resp?.success) {
-        this.upsertModalInstance?.hide();
-        this.isLoading.set(false); // Resetear loading para permitir que fetchData se ejecute
-        this.fetchData();
+        if (resp?.success) {
+          this.upsertModalInstance?.hide();
+          this.fetchData();
+        }
+      } catch (error) {
+        console.error('Error saving form:', error);
+      } finally {
+        this.cdr.markForCheck();
       }
-    } catch (error) {
-      console.error('Error saving form:', error);
-    } finally {
-      this.isLoading.set(false);
-      this.cdr.markForCheck();
-    }
+    });
   }
 
   openDeleteModal(item: FormEncabezado) {
@@ -149,13 +151,15 @@ export default class FormularioGesionPage {
     this.deleteModalInstance.show();
   }
 
-  async deleteForm() {
+  deleteForm() {
     const item = this.formEdit();
     if (!item.formId) return;
-    const resp = await this.formulariosService.deleteFormEncabezado(item.formId);
-    if (resp?.success) {
-      this.fetchData();
-      this.deleteModalInstance?.hide();
-    }
+    return ejecutarUnaVez(this.guardando, async () => {
+      const resp = await this.formulariosService.deleteFormEncabezado(item.formId!);
+      if (resp?.success) {
+        this.fetchData();
+        this.deleteModalInstance?.hide();
+      }
+    });
   }
 }

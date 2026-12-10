@@ -235,6 +235,8 @@ export default class DocumentoVersionPage {
   }
 
   async guardar() {
+    // Doble clic: el guardado anterior sigue en curso
+    if (this.isSaving()) return;
     const f = this.form();
     if (!f.correlativo) {
       this.mostrarToast('El correlativo es obligatorio', 'error');
@@ -249,7 +251,8 @@ export default class DocumentoVersionPage {
     this.cdr.markForCheck();
     try {
       const ok = this.esNuevo() ? await this.crearVersion(f) : await this.actualizarVersion(f);
-      if (ok) this.router.navigate(['/config/documentos/detalle', this.documentoId()]);
+      // Se espera la navegación para que el botón siga bloqueado hasta salir de la página
+      if (ok) await this.router.navigate(['/config/documentos/detalle', this.documentoId()]);
     } finally {
       this.isSaving.set(false);
       this.cdr.markForCheck();

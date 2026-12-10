@@ -53,6 +53,8 @@ export class UpsertUserComponent {
   nuevo = input<boolean>(true);
   roles = input<IRol[]>([]);
   metodos = input<IMetodo[]>([]);
+  /** La página lo activa mientras guarda: bloquea los botones para no enviar dos veces. */
+  guardando = input<boolean>(false);
 
   @Output() save = new EventEmitter<IUser>();
   @Output() cancel = new EventEmitter<void>();
@@ -115,7 +117,7 @@ export class UpsertUserComponent {
   }
 
   onSubmit() {
-    if (this.form().invalid) return;
+    if (this.guardando() || this.form().invalid) return;
     const value: IUser = {
       ...this.user(),
       ...this.form().value,

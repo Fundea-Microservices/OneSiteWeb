@@ -12,6 +12,7 @@ import { CarouselService } from '../../../../services/config/carousel.service';
 import { Carousel, CreateCarouselDto, UpdateCarouselDto } from '../../../../interfaces/carousel';
 import { UpsertCarrouselComponent } from '../../components/carrousel/upsert-carrousel/upsert-carrousel';
 import { environment } from '../../../../environments/environment';
+import { ejecutarUnaVez } from '../../../shared/utils/accion-unica';
 
 @Component({
   selector: 'app-upsert-carrousel-page',
@@ -27,6 +28,8 @@ export default class UpsertCarrouselPage {
   private cdr = inject(ChangeDetectorRef);
 
   isLoading = signal(false);
+  /** Guardado en curso: bloquea los botones para no crear el carrusel dos veces. */
+  guardando = signal(false);
   nuevo = signal(true);
   carouselData = signal<Carousel>(this.emptyCarousel());
   preview = signal<Partial<Carousel>>({});
@@ -73,22 +76,25 @@ export default class UpsertCarrouselPage {
     this.pendingFile.set(file);
   }
 
-  async onSave(payload: CreateCarouselDto | UpdateCarouselDto) {
-    try {
-      const resp = this.nuevo()
-        ? await this.carouselService.createCarousel(payload as CreateCarouselDto)
-        : await this.carouselService.updateCarousel(payload as UpdateCarouselDto);
+  onSave(payload: CreateCarouselDto | UpdateCarouselDto) {
+    return ejecutarUnaVez(this.guardando, async () => {
+      try {
+        const resp = this.nuevo()
+          ? await this.carouselService.createCarousel(payload as CreateCarouselDto)
+          : await this.carouselService.updateCarousel(payload as UpdateCarouselDto);
 
-      if (resp?.success) {
-        const file = this.pendingFile();
-        if (file) {
-          await this.carouselService.subirFotoCarousel(resp.data.carouselId, file);
+        if (resp?.success) {
+          const file = this.pendingFile();
+          if (file) {
+            await this.carouselService.subirFotoCarousel(resp.data.carouselId, file);
+          }
+          // Se espera la navegación para que el botón siga bloqueado hasta salir de la página
+          await this.router.navigate(['/config/carrousel']);
         }
-        this.router.navigate(['/config/carrousel']);
+      } catch (error) {
+        console.error('Error en onSave carousel:', error);
       }
-    } catch (error) {
-      console.error('Error en onSave carousel:', error);
-    }
+    });
   }
 
   onCancel() {

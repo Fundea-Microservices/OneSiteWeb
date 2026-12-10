@@ -31,6 +31,8 @@ export class ChangePasswordComponent {
   
   isAdmin = input<boolean>(false);
   key = input<number>(0);
+  /** La página lo activa mientras guarda: bloquea los botones para no enviar dos veces. */
+  guardando = input<boolean>(false);
 
   @Output() cancel = new EventEmitter<void>();
   @Output() changePassword = new EventEmitter<{ current: string; new: string }>();
@@ -76,6 +78,7 @@ export class ChangePasswordComponent {
   }
 
   onSubmit() {
+    if (this.guardando()) return;
     if (this.form.valid) {
       this.changePassword.emit({
         current: this.form.value.currentPassword,
