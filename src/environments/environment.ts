@@ -1,4 +1,4 @@
-const API_URL = 'https://api.fundea.org.gt:3000/'
+const API_URL = 'https://api.serviciosfundea.org/'
 
 const AGENTE = {
     endpoint: 'https://flujoslocales.fundea.org.gt/webhook/file/v1/analisis',

@@ -63,8 +63,8 @@ export class UpsertProcedimientoComponent {
       const newForm = this.fb.group({
         nombre: [procedimiento.nombre, this.validationRules.nombre],
         descripcion: [procedimiento.descripcion, this.validationRules.descripcion],
-        procedimiento: [procedimiento.versiones ? procedimiento.versiones[0].valor : '', this.validationRules.procedimiento],
-        versionCode: [procedimiento.versiones ? procedimiento.versiones[0].codigo : '', this.validationRules.versionCode],
+        procedimiento: [procedimiento.versiones?.[0]?.valor ?? '', this.validationRules.procedimiento],
+        versionCode: [procedimiento.versiones?.[0]?.codigo ?? '', this.validationRules.versionCode],
         activo: [procedimiento.activo],
       });
 

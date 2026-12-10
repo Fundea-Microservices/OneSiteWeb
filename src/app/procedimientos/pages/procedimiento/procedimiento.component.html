@@ -48,7 +48,7 @@
                     <th scope="row">{{ (i + 1) + ((pagination().page - 1) * pagination().pageSize) }}</th>
                     <td>{{ item.nombre }}</td>
                     <td class="text-center justify-items-center items-center">{{item.descripcion}}</td>
-                    <td class="text-center justify-items-center items-center">{{item.versiones ? item.versiones[0].codigo : ''}}</td>
+                    <td class="text-center justify-items-center items-center">{{ item.versiones?.[0]?.codigo ?? '' }}</td>
                     <!-- <td class="text-center justify-items-center items-center">{{item.procedimiento}}</td> -->
                     <td class="text-center justify-items-center items-center">
                         <div class="form-check form-switch">
@@ -68,7 +68,7 @@
                         <button class="btn btn-sm btn-success mx-1" (click)="openModal(false, item)"><ion-icon
                                 name="create-outline"></ion-icon></button>
                         <button [routerLink]="['/procedimientos','detalle', item.procedimientoId]"
-                            class="btn btn-sm btn-primary mx-1"><ion-icon name="construct-outline"></ion-icon></button>
+                            class="btn btn-sm btn-primary mx-1" title="Parámetros"><ion-icon name="construct-outline"></ion-icon></button>
                         <!-- <button class="btn btn-sm btn-danger mx-1" (click)="openDeleteModal(item)"><ion-icon
                                 name="trash-outline"></ion-icon></button> -->
                     </td>

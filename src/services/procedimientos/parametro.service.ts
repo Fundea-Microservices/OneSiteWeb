@@ -64,8 +64,8 @@ export class ParametroSPService extends HttpService {
   async createParametro(createParametro: IParametro) {
     try {
       //Obtenemos solo lo necesario para crear el parámetro
-      const { reporteId, variable, nombre, tipo, obligatorio, valor, orden } = createParametro;
-      const resp = await firstValueFrom(this.post<ParametrosResponse>(`${this.endpoints.parametro}`, { reporteId, variable, nombre, tipo, obligatorio, valor, orden }));
+      const { reporteId, variable, nombre, tipo, obligatorio, valor, orden, fechaActual } = createParametro;
+      const resp = await firstValueFrom(this.post<ParametrosResponse>(`${this.endpoints.parametro}`, { reporteId, variable, nombre, tipo, obligatorio, valor, orden, fechaActual: !!fechaActual }));
       if (resp.body?.success) {
         this.toastr.success(resp.body.message, 'Success');
         return resp.body;

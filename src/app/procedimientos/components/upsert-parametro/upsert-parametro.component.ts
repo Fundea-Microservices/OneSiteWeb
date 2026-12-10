@@ -71,7 +71,8 @@ export class UpsertParametroSPComponent {
         tipo: [parametro.tipo, this.validationRules.tipo],
         valor: [parametro.valor, this.validationRules.valor],
         orden: [parametro.orden, this.validationRules.orden],
-        obligatorio: [parametro.obligatorio],
+        obligatorio: [parametro.obligatorio ?? false],
+        fechaActual: [parametro.fechaActual ?? false],
       });
 
       if (isNuevo) {
@@ -82,6 +83,7 @@ export class UpsertParametroSPComponent {
           valor: '',
           orden: 1,
           obligatorio: false,
+          fechaActual: false,
         });
       }
 
@@ -107,9 +109,13 @@ export class UpsertParametroSPComponent {
   onSubmit() {
     this.normalizarVariable();
     if (this.form().valid) {
+      const formValue = this.form().value;
       const value: IParametro = {
         ...this.parametro(),
-        ...this.form().value,
+        ...formValue,
+        orden: Number(formValue.orden),
+        // "Fecha actual" solo aplica a parámetros de tipo fecha
+        fechaActual: formValue.tipo === 'date' ? !!formValue.fechaActual : false,
         reporteId: this.reporteId(), // siempre obligatorio
       };
       this.save.emit(value);

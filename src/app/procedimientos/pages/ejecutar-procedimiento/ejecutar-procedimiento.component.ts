@@ -1,5 +1,4 @@
 import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
-import { FormBuilder, FormGroup, ReactiveFormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { ProcedimientoService } from '../../../../services/procedimientos/procedimiento.service';
 import { ParametroSPService } from '../../../../services/procedimientos/parametro.service';
@@ -7,140 +6,173 @@ import { EjecutarSPService } from '../../../../services/procedimientos/ejecutar.
 import { IProcedimiento } from '../../../../interfaces/procedimientos/procedimiento';
 import { IParametro } from '../../../../interfaces/reportes/parametro';
 import { ToastrService } from 'ngx-toastr';
-import { DatePipe } from '@angular/common';
 
 @Component({
   selector: 'app-ejecutar-procedimiento',
-  imports: [RouterLink, ReactiveFormsModule],
+  imports: [RouterLink],
   templateUrl: './ejecutar-procedimiento.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export default class EjecutarProcedimientoComponent {
 
-  fb = inject(FormBuilder);
   procedimientoService = inject(ProcedimientoService);
   parametroService = inject(ParametroSPService);
   ejecutarService = inject(EjecutarSPService);
+  toastr = inject(ToastrService);
 
   procedimientosList = signal<IProcedimiento[]>([]);
   parametrosList = signal<IParametro[]>([]);
-
   procedimientoSelected = signal<IProcedimiento | null>(null);
-  formParametros: FormGroup = this.fb.group({});
 
-  selectProcedimiento = signal('')
-  parametrosBuscados = signal(false)
-
-  metadata = signal({})
-  pagination = signal<IPagination>({
-    page: 1,
-    pageSize: 10,
-    totalItems: 0
-  });
+  parametrosBuscados = signal(false);
   isLoading = signal(false);
-  hoy = signal(new Date())
-
-  constructor(private toastr: ToastrService) { }
+  ejecutando = signal(false);
 
   ngOnInit() {
-    this.cargarReportes();
+    this.cargarProcedimientos();
   }
 
-  async cargarReportes() {
-    let resp = await this.procedimientoService.getProcedimientos({ page: this.pagination().page, limit: this.pagination().pageSize });
+  async cargarProcedimientos() {
+    this.isLoading.set(true);
+    // all: true trae todos los procedimientos activos (sin paginar)
+    const resp = await this.procedimientoService.getProcedimientos({ all: true });
     if (resp) {
-      let { procedimientos, metadata } = resp.data;
+      const procedimientos = [...resp.data.procedimientos]
+        .sort((a, b) => a.nombre.localeCompare(b.nombre));
       this.procedimientosList.set(procedimientos);
-      this.metadata.set(metadata);
-      this.pagination.set({
-        page: metadata.page,
-        pageSize: metadata.limit,
-        totalItems: metadata.total
-      });
     }
     this.isLoading.set(false);
   }
 
   changeProcedimiento(idProcedimiento: string) {
-    let procedimientoS = this.procedimientosList().find(r => r.procedimientoId === idProcedimiento) || null;
-    this.procedimientoSelected.set(procedimientoS);
+    const procedimiento = this.procedimientosList().find(r => r.procedimientoId === idProcedimiento) || null;
+    this.procedimientoSelected.set(procedimiento);
     this.parametrosList.set([]);
+    this.parametrosBuscados.set(false);
   }
 
   async buscarParametros() {
-    if (!this.procedimientoSelected()?.procedimientoId) return;
+    const procedimientoId = this.procedimientoSelected()?.procedimientoId;
+    if (!procedimientoId) {
+      this.toastr.warning('Seleccione un procedimiento.', 'Advertencia');
+      return;
+    }
     this.parametrosBuscados.set(false);
-    const resp = await this.parametroService.getParametros({ parentId: this.procedimientoSelected()?.procedimientoId == null ? '' : this.procedimientoSelected()?.procedimientoId, page: 1, limit: 100 });
+    const resp = await this.parametroService.getParametros({ parentId: procedimientoId, page: 1, limit: 100 });
     if (resp) {
-      let parametros: IParametro[] = resp.data.parametros.map(param => {
-        let valorSeleccionado: string | boolean = param.valor;
-
-        switch (param.tipo) {
-          case 'boolean':
-            // Convertir string 'true'/'false' a boolean
-            valorSeleccionado = param.valor?.toLowerCase() === 'true';
-            break;
-          case 'number':
-          case 'decimal':
-            // Convertir string a número si aplica
-            valorSeleccionado = param.valor ? Number(param.valor).toString() : '';
-            break;
-          case 'array':
-            // Para array, no seleccionamos nada
-            valorSeleccionado = '0';
-            break;
-          case 'date':
-            valorSeleccionado = param.valor ? new Date(param.valor).toISOString().split('T')[0] : '';
-            if (param.fechaActual) {
-              param.valor = this.hoy().toISOString().split('T')[0];
-              valorSeleccionado = this.hoy().toISOString().split('T')[0];
-            }
-            break;
-          default:
-            // string u otros tipos
-            valorSeleccionado = param.valor || '';
-        }
-
-        return { ...param, valorSeleccionado };
-      });
+      const parametros: IParametro[] = [...resp.data.parametros]
+        .sort((a, b) => (a.orden ?? 0) - (b.orden ?? 0))
+        .map(param => ({ ...param, valorSeleccionado: this.valorInicial(param) }));
 
       this.parametrosList.set(parametros);
       this.parametrosBuscados.set(true);
     }
   }
 
-  async generarReporte() {
-    let data = {
-      procedimientoId: this.procedimientoSelected()?.procedimientoId,
-      parametros: this.parametrosList(),
-      type: 'json',
-      fileName: 'reporte.json'
+  /** Valor con el que arranca cada control según el tipo del parámetro */
+  private valorInicial(param: IParametro): string | boolean {
+    switch (param.tipo) {
+      case 'boolean':
+        return param.valor?.toString().toLowerCase() === 'true';
+      case 'number':
+      case 'decimal': {
+        const valor = (param.valor ?? '').toString().trim();
+        return valor !== '' && !isNaN(Number(valor)) ? Number(valor).toString() : '';
+      }
+      case 'array':
+        // En la lista, "valor" son las opciones; el usuario debe escoger una
+        return '';
+      case 'date':
+        if (param.fechaActual) return this.fechaLocal(new Date());
+        return this.normalizarFecha(param.valor);
+      default:
+        return param.valor ?? '';
     }
+  }
 
-    // Validamos los parámetros obligatorios
-    let parametrosObligatorios = this.parametrosList().filter(param => param.obligatorio);
-    let hayErrores = false;
-    for (let param of parametrosObligatorios) {
-      if (!param.valorSeleccionado || param.valorSeleccionado === '') {
-        hayErrores = true;
-        this.toastr.warning(`El parámetro obligatorio ${param.nombre} no tiene un valor seleccionado.`, 'Advertencia');
-        return
+  /** yyyy-MM-dd en hora local (toISOString usa UTC y puede adelantar un día) */
+  private fechaLocal(fecha: Date): string {
+    const y = fecha.getFullYear();
+    const m = String(fecha.getMonth() + 1).padStart(2, '0');
+    const d = String(fecha.getDate()).padStart(2, '0');
+    return `${y}-${m}-${d}`;
+  }
+
+  private normalizarFecha(valor?: string): string {
+    if (!valor) return '';
+    const texto = valor.toString().trim();
+    // Si ya viene como yyyy-MM-dd (o ISO con hora) tomamos solo la fecha
+    if (/^\d{4}-\d{2}-\d{2}/.test(texto)) return texto.substring(0, 10);
+    const fecha = new Date(texto);
+    return isNaN(fecha.getTime()) ? '' : this.fechaLocal(fecha);
+  }
+
+  opcionesLista(param: IParametro): string[] {
+    return (param.valor ?? '')
+      .split(',')
+      .map(o => o.trim())
+      .filter(o => o !== '');
+  }
+
+  setValor(param: IParametro, valor: string | boolean) {
+    param.valorSeleccionado = valor;
+  }
+
+  private validarParametros(): boolean {
+    for (const param of this.parametrosList()) {
+      // Un checkbox siempre tiene valor (true/false)
+      if (param.tipo === 'boolean') continue;
+
+      const valor = (param.valorSeleccionado ?? '').toString().trim();
+
+      if (param.obligatorio && valor === '') {
+        this.toastr.warning(`El parámetro obligatorio "${param.nombre}" no tiene un valor.`, 'Advertencia');
+        return false;
+      }
+
+      if (valor !== '' && param.tipo === 'number' && !/^-?\d+$/.test(valor)) {
+        this.toastr.warning(`El parámetro "${param.nombre}" debe ser un número entero.`, 'Advertencia');
+        return false;
+      }
+
+      if (valor !== '' && param.tipo === 'decimal' && isNaN(Number(valor))) {
+        this.toastr.warning(`El parámetro "${param.nombre}" debe ser un número.`, 'Advertencia');
+        return false;
       }
     }
+    return true;
+  }
 
-    if (hayErrores) {
-      console.error("No se puede generar el reporte debido a errores en los parámetros.");
-      return;
+  async ejecutar() {
+    const procedimientoId = this.procedimientoSelected()?.procedimientoId;
+    if (!procedimientoId || this.ejecutando()) return;
+    if (!this.validarParametros()) return;
+
+    // Solo enviamos los campos que acepta el DTO del gateway (forbidNonWhitelisted)
+    const parametros = this.parametrosList().map(p => ({
+      parametroId: p.parametroId,
+      reporteId: p.reporteId,
+      nombre: p.nombre,
+      variable: p.variable,
+      tipo: p.tipo,
+      obligatorio: p.obligatorio,
+      valor: p.valor ?? '',
+      orden: p.orden,
+      valorSeleccionado: typeof p.valorSeleccionado === 'string'
+        ? p.valorSeleccionado.trim()
+        : p.valorSeleccionado,
+    }));
+
+    this.ejecutando.set(true);
+    try {
+      await this.ejecutarService.ejecutarProcedimiento({
+        procedimientoId,
+        parametros,
+        type: 'json',
+        fileName: 'procedimiento.json',
+      });
+    } finally {
+      this.ejecutando.set(false);
     }
-    let response = await this.ejecutarService.ejecutarProcedimiento(data);
-
-
   }
-
-  getColumnKeys(data: any[]): string[] {
-    if (!data || data.length === 0) return [];
-    return Object.keys(data[0]);
-  }
-
-
 }
