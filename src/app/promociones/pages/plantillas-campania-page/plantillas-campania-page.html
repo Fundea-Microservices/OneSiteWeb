@@ -1,0 +1,287 @@
+<nav class="my-2" style="--bs-breadcrumb-divider: '>';" aria-label="breadcrumb">
+    <ol class="breadcrumb">
+        <li class="breadcrumb-item"><a [routerLink]="['/fundea']">Inicio</a></li>
+        <li class="breadcrumb-item">Promoción masiva</li>
+        <li class="breadcrumb-item active" aria-current="page">Plantillas de campaña</li>
+    </ol>
+</nav>
+
+<div class="card">
+    <div class="card-header d-flex flex-wrap justify-content-between align-items-center gap-2">
+        <span>Plantillas de campaña</span>
+        @if (esAdmin()) {
+            <a class="btn btn-primary btn-sm" [routerLink]="[ruta, 'nueva']">
+                <ion-icon name="add-outline" aria-hidden="true"></ion-icon> Nueva plantilla
+            </a>
+        }
+    </div>
+
+    <div class="card-body">
+        <!-- <p class="txt-secundario mb-3">
+            Cada plantilla define las fases (análisis interno, externo, riesgos y ofertas) que recorre una campaña de
+            promoción masiva.
+            @if (esAdmin()) {
+                Arrastra una fila desde <ion-icon name="reorder-three-outline" class="align-middle" aria-hidden="true"></ion-icon>
+                para cambiar el orden en que aparecen.
+            } @else {
+                Solo los administradores pueden crear, editar, reordenar o inactivar plantillas.
+            }
+        </p> -->
+
+        <!-- ─── Filtros ─────────────────────────────────────── -->
+        <form class="row g-2 align-items-end mb-3" (ngSubmit)="buscar()">
+            <div class="col-12 col-lg-5">
+                <label for="filtroBuscar" class="form-label">Buscar</label>
+                <input type="search" id="filtroBuscar" name="search" class="form-control form-control-sm"
+                    [(ngModel)]="filtros.search" placeholder="Nombre, código o descripción..." />
+            </div>
+            <div class="col-6 col-lg-3">
+                <label for="filtroTipo" class="form-label">Tipo de campaña</label>
+                <select id="filtroTipo" name="tipoId" class="form-select form-select-sm" [(ngModel)]="filtros.tipoId">
+                    <option value="">Todos</option>
+                    @for (t of tipos(); track t.id) {
+                        <option [value]="t.id">{{ t.nombre }}{{ t.activo ? '' : ' (inactivo)' }}</option>
+                    }
+                </select>
+            </div>
+            <div class="col-6 col-lg-2">
+                <label for="filtroEstado" class="form-label">Estado</label>
+                <select id="filtroEstado" name="estado" class="form-select form-select-sm" [(ngModel)]="filtros.estado">
+                    <option value="">Todas</option>
+                    <option value="activos">Activas</option>
+                    <option value="inactivos">Inactivas</option>
+                </select>
+            </div>
+            <div class="col-12 col-lg-2 d-flex gap-2">
+                <button type="submit" class="btn btn-outline-primary btn-sm flex-fill" [disabled]="isLoading()">
+                    <ion-icon name="search-outline" aria-hidden="true"></ion-icon> Buscar
+                </button>
+                <button type="button" class="btn btn-secondary btn-sm" title="Limpiar filtros" aria-label="Limpiar filtros"
+                    [disabled]="isLoading()" (click)="limpiarFiltros()">
+                    <ion-icon name="close-outline" aria-hidden="true"></ion-icon>
+                </button>
+            </div>
+        </form>
+
+        @if (guardandoOrden()) {
+            <div class="estado estado--informacion w-100 mb-2" role="status">
+                <span class="spinner-border spinner-border-sm flex-shrink-0" aria-hidden="true"></span>
+                <span>Guardando el nuevo orden...</span>
+            </div>
+        }
+
+        <!-- ─── VERSIÓN DESKTOP ─────────────────────────────── -->
+        <div class="table-responsive d-none d-md-block">
+            <table class="table table-striped table-sm table-bordered table-hover align-middle mb-2">
+                <thead>
+                    <tr>
+                        <th class="text-center" scope="col" style="width: 4rem;">#</th>
+                        <th scope="col">Plantilla</th>
+                        <th scope="col">Tipo de campaña</th>
+                        <th class="text-center" scope="col">Código</th>
+                        <th scope="col">Vigencia</th>
+                        <th class="text-center" scope="col">Orden</th>
+                        <th class="text-center" scope="col">Estado</th>
+                        <th class="text-center" scope="col">Acciones</th>
+                    </tr>
+                </thead>
+                <tbody cdkDropList cdkDropListLockAxis="y" [cdkDropListDisabled]="!puedeOrdenar()"
+                    (cdkDropListDropped)="onDrop($event)">
+                    @if (isLoading() && plantillasList().length === 0) {
+                        <tr>
+                            <td colspan="8" class="text-center py-4">
+                                <div class="spinner-border spinner-border-sm text-primary" role="status">
+                                    <span class="visually-hidden">Cargando...</span>
+                                </div>
+                                <span class="ms-2">Buscando plantillas...</span>
+                            </td>
+                        </tr>
+                    } @else {
+                        @for (item of plantillasList(); track item.id; let i = $index) {
+                            @let v = vigencia(item);
+                            <tr cdkDrag>
+                                <th scope="row" class="text-center text-nowrap" cdkDragHandle
+                                    [class.drag-handle]="puedeOrdenar()"
+                                    [title]="puedeOrdenar() ? 'Arrastra para cambiar el orden' : ''">
+                                    @if (esAdmin()) {
+                                        <ion-icon name="reorder-three-outline" class="txt-ayuda align-middle" aria-hidden="true"></ion-icon>
+                                    }
+                                    {{ numeroFila(i) }}
+                                </th>
+                                <td>
+                                    <a class="enlace fw-semibold" [routerLink]="[ruta, item.id]">{{ item.nombre }}</a>
+                                    @if (item.descripcion) {
+                                        <div class="txt-ayuda descripcion-corta" [title]="item.descripcion">{{ item.descripcion }}</div>
+                                    }
+                                </td>
+                                <td>{{ nombreTipo(item) }}</td>
+                                <td class="text-center"><code class="codigo">{{ item.codigo }}</code></td>
+                                <td>
+                                    <div class="d-flex flex-column gap-1 align-items-start">
+                                        <span class="etiqueta-estado"
+                                            [class.etiqueta-estado--exito]="v.estado === 'vigente'"
+                                            [class.etiqueta-estado--informacion]="v.estado === 'programada'"
+                                            [class.etiqueta-estado--advertencia]="v.estado === 'vencida'"
+                                            [class.etiqueta-estado--sistema]="v.estado === 'sin'">
+                                            {{ v.etiqueta }}
+                                        </span>
+                                        @if (v.estado !== 'sin') {
+                                            <span class="txt-ayuda text-nowrap">{{ v.rango }}</span>
+                                        }
+                                    </div>
+                                </td>
+                                <td class="text-center num-tabular">{{ item.orden }}</td>
+                                <td class="text-center">
+                                    <span class="etiqueta-estado"
+                                        [class.etiqueta-estado--exito]="item.activo"
+                                        [class.etiqueta-estado--sistema]="!item.activo">
+                                        {{ item.activo ? 'Activa' : 'Inactiva' }}
+                                    </span>
+                                </td>
+                                <td class="text-center text-nowrap">
+                                    @if (confirmandoInactivar() === item.id) {
+                                        <div class="confirmacion" role="group" [attr.aria-label]="'Confirmar inactivación de ' + item.nombre">
+                                            <span class="txt-etiqueta">¿Inactivar?</span>
+                                            <button type="button" class="btn btn-sm btn-warning" [disabled]="procesando() === item.id"
+                                                (click)="inactivar(item)">
+                                                @if (procesando() === item.id) {
+                                                    <span class="spinner-border spinner-border-sm" aria-hidden="true"></span>
+                                                }
+                                                Sí
+                                            </button>
+                                            <button type="button" class="btn btn-sm btn-secondary" [disabled]="procesando() === item.id"
+                                                (click)="confirmandoInactivar.set(null)">No</button>
+                                        </div>
+                                    } @else if (esAdmin()) {
+                                        <a class="btn btn-sm btn-success mx-1" title="Editar plantilla y fases"
+                                            [attr.aria-label]="'Editar ' + item.nombre" [routerLink]="[ruta, item.id]">
+                                            <ion-icon name="create-outline" aria-hidden="true"></ion-icon>
+                                        </a>
+                                        @if (item.activo) {
+                                            <button type="button" class="btn btn-sm btn-warning mx-1" title="Inactivar"
+                                                [attr.aria-label]="'Inactivar ' + item.nombre" (click)="confirmandoInactivar.set(item.id)">
+                                                <ion-icon name="ban-outline" aria-hidden="true"></ion-icon>
+                                            </button>
+                                        } @else {
+                                            <button type="button" class="btn btn-sm btn-outline-primary mx-1" title="Reactivar"
+                                                [attr.aria-label]="'Reactivar ' + item.nombre"
+                                                [disabled]="procesando() === item.id" (click)="reactivar(item)">
+                                                @if (procesando() === item.id) {
+                                                    <span class="spinner-border spinner-border-sm" aria-hidden="true"></span>
+                                                } @else {
+                                                    <ion-icon name="refresh-outline" aria-hidden="true"></ion-icon>
+                                                }
+                                            </button>
+                                        }
+                                    } @else {
+                                        <a class="btn btn-sm btn-outline-primary mx-1" title="Ver plantilla y fases"
+                                            [attr.aria-label]="'Ver ' + item.nombre" [routerLink]="[ruta, item.id]">
+                                            <ion-icon name="eye-outline" aria-hidden="true"></ion-icon>
+                                        </a>
+                                    }
+                                </td>
+                            </tr>
+                        } @empty {
+                            <tr>
+                                <td colspan="8" class="text-center py-4 text-muted">
+                                    No se encontraron plantillas de campaña
+                                </td>
+                            </tr>
+                        }
+                    }
+                </tbody>
+            </table>
+        </div>
+
+        <!-- ─── VERSIÓN MÓVIL ───────────────────────────────── -->
+        <div class="d-md-none d-flex flex-column gap-3 mb-2" cdkDropList cdkDropListLockAxis="y"
+            [cdkDropListDisabled]="!puedeOrdenar()" (cdkDropListDropped)="onDrop($event)">
+            @if (isLoading() && plantillasList().length === 0) {
+                <div class="text-center py-4">
+                    <div class="spinner-border spinner-border-sm text-primary" role="status"></div>
+                    <span class="ms-2">Buscando plantillas...</span>
+                </div>
+            } @else {
+                @for (item of plantillasList(); track item.id; let i = $index) {
+                    @let v = vigencia(item);
+                    <div class="superficie p-3" cdkDrag>
+                        <div class="d-flex justify-content-between align-items-start gap-2 mb-2">
+                            <div class="d-flex align-items-start gap-2 min-w-0">
+                                @if (esAdmin()) {
+                                    <button type="button" class="btn btn-sm btn-light flex-shrink-0" cdkDragHandle
+                                        [class.drag-handle]="puedeOrdenar()" [disabled]="!puedeOrdenar()"
+                                        [attr.aria-label]="'Mover ' + item.nombre">
+                                        <ion-icon name="reorder-three-outline" aria-hidden="true"></ion-icon>
+                                    </button>
+                                }
+                                <div class="min-w-0">
+                                    <div class="fw-semibold text-break">{{ numeroFila(i) }}. {{ item.nombre }}</div>
+                                    <code class="codigo">{{ item.codigo }}</code>
+                                </div>
+                            </div>
+                            <span class="etiqueta-estado flex-shrink-0"
+                                [class.etiqueta-estado--exito]="item.activo"
+                                [class.etiqueta-estado--sistema]="!item.activo">
+                                {{ item.activo ? 'Activa' : 'Inactiva' }}
+                            </span>
+                        </div>
+
+                        <dl class="datos-movil mb-2">
+                            <dt>Tipo</dt>
+                            <dd>{{ nombreTipo(item) }}</dd>
+                            <dt>Vigencia</dt>
+                            <dd>
+                                <span class="etiqueta-estado"
+                                    [class.etiqueta-estado--exito]="v.estado === 'vigente'"
+                                    [class.etiqueta-estado--informacion]="v.estado === 'programada'"
+                                    [class.etiqueta-estado--advertencia]="v.estado === 'vencida'"
+                                    [class.etiqueta-estado--sistema]="v.estado === 'sin'">
+                                    {{ v.etiqueta }}
+                                </span>
+                                @if (v.estado !== 'sin') {
+                                    <span class="txt-ayuda ms-1">{{ v.rango }}</span>
+                                }
+                            </dd>
+                        </dl>
+
+                        @if (item.descripcion) {
+                            <p class="txt-secundario mb-2">{{ item.descripcion }}</p>
+                        }
+
+                        <div class="d-flex flex-wrap gap-2 pt-3 border-top">
+                            @if (confirmandoInactivar() === item.id) {
+                                <span class="txt-etiqueta align-self-center me-auto">¿Inactivar esta plantilla?</span>
+                                <button type="button" class="btn btn-warning btn-sm" [disabled]="procesando() === item.id"
+                                    (click)="inactivar(item)">Sí, inactivar</button>
+                                <button type="button" class="btn btn-secondary btn-sm" [disabled]="procesando() === item.id"
+                                    (click)="confirmandoInactivar.set(null)">No</button>
+                            } @else if (esAdmin()) {
+                                <a class="btn btn-success btn-sm flex-fill" [routerLink]="[ruta, item.id]">
+                                    <ion-icon name="create-outline" aria-hidden="true"></ion-icon> Editar
+                                </a>
+                                @if (item.activo) {
+                                    <button type="button" class="btn btn-warning btn-sm flex-fill" (click)="confirmandoInactivar.set(item.id)">
+                                        <ion-icon name="ban-outline" aria-hidden="true"></ion-icon> Inactivar
+                                    </button>
+                                } @else {
+                                    <button type="button" class="btn btn-outline-primary btn-sm flex-fill"
+                                        [disabled]="procesando() === item.id" (click)="reactivar(item)">
+                                        <ion-icon name="refresh-outline" aria-hidden="true"></ion-icon> Reactivar
+                                    </button>
+                                }
+                            } @else {
+                                <a class="btn btn-outline-primary btn-sm flex-fill" [routerLink]="[ruta, item.id]">
+                                    <ion-icon name="eye-outline" aria-hidden="true"></ion-icon> Ver plantilla
+                                </a>
+                            }
+                        </div>
+                    </div>
+                } @empty {
+                    <div class="text-center py-4 text-muted">No se encontraron plantillas de campaña</div>
+                }
+            }
+        </div>
+
+        <app-pagination [paginationObj]="pagination()" (changePage)="onChangePage($event)" />
+    </div>
+</div>

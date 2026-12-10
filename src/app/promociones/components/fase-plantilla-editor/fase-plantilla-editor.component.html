@@ -1,0 +1,414 @@
+<section class="fase" [id]="idBase()" [attr.data-estado]="estado()" [class.fase--abierta]="abierta()">
+
+    <!-- ─── Cabecera del acordeón ─────────────────────────── -->
+    <h3 class="m-0">
+        <button type="button" class="fase__cabecera" (click)="toggle.emit()"
+            [attr.aria-expanded]="abierta()" [attr.aria-controls]="idBase() + '-cuerpo'">
+            <span class="fase__marca" aria-hidden="true">
+                @switch (estado()) {
+                    @case ('completa') { <ion-icon name="checkmark-outline"></ion-icon> }
+                    @case ('error') { <ion-icon name="alert-outline"></ion-icon> }
+                    @case ('omitida') { <ion-icon name="remove-outline"></ion-icon> }
+                    @default { {{ original().orden }} }
+                }
+            </span>
+            <span class="fase__titulo">
+                <span class="fase__nombre">
+                    <span class="txt-ayuda d-block">Fase {{ original().orden }}</span>
+                    {{ titulo() }}
+                </span>
+                <span class="fase__resumen">{{ resumen() }}</span>
+            </span>
+            <span class="fase__etiquetas">
+                @if (modificada()) {
+                    <span class="etiqueta-estado etiqueta-estado--informacion">
+                        <ion-icon name="ellipse" class="punto" aria-hidden="true"></ion-icon> Sin guardar
+                    </span>
+                }
+                <span class="etiqueta-estado"
+                    [class.etiqueta-estado--exito]="estado() === 'completa'"
+                    [class.etiqueta-estado--advertencia]="estado() === 'incompleta'"
+                    [class.etiqueta-estado--error]="estado() === 'error'"
+                    [class.etiqueta-estado--sistema]="estado() === 'omitida' || estado() === 'sin-configurar'">
+                    {{ etiquetaEstado[estado()] }}
+                </span>
+            </span>
+            <ion-icon name="chevron-down-outline" class="fase__chevron" aria-hidden="true"></ion-icon>
+        </button>
+    </h3>
+
+    <!-- ─── Cuerpo ────────────────────────────────────────── -->
+    @if (abierta()) {
+        <div class="fase__cuerpo" [id]="idBase() + '-cuerpo'">
+
+            @if (erroresServidor().length) {
+                <div class="estado estado--error w-100 align-items-start mb-3" role="alert">
+                    <ion-icon name="alert-circle-outline" class="flex-shrink-0 mt-1" aria-hidden="true"></ion-icon>
+                    <div>
+                        <div class="fw-bold">El servidor rechazó esta fase</div>
+                        <ul class="mb-0 ps-3">
+                            @for (msg of erroresServidor(); track $index) {
+                                <li>{{ msg }}</li>
+                            }
+                        </ul>
+                    </div>
+                </div>
+            }
+
+            @if (!form().activa) {
+                <div class="estado estado--advertencia w-100 justify-content-between flex-wrap mb-3">
+                    <span class="d-inline-flex align-items-center gap-2">
+                        <ion-icon name="pause-circle-outline" class="flex-shrink-0" aria-hidden="true"></ion-icon>
+                        Esta fase está inactiva y no se ejecuta.
+                    </span>
+                    @if (!soloLectura()) {
+                        <button type="button" class="btn btn-outline-primary btn-sm" (click)="set('activa', true)">
+                            <ion-icon name="refresh-outline" aria-hidden="true"></ion-icon> Reactivar al guardar
+                        </button>
+                    }
+                </div>
+            }
+
+            <fieldset [disabled]="soloLectura()">
+            <div class="row g-3">
+
+                <!-- Nombre y requerido -->
+                <div class="col-md-7 col-lg-8">
+                    <label [for]="idBase() + '-nombre'" class="form-label">Nombre de la fase</label>
+                    <input type="text" class="form-control" [id]="idBase() + '-nombre'" maxlength="150"
+                        [value]="form().nombre" (input)="set('nombre', valor($event))"
+                        [placeholder]="nombreCatalogo()" />
+                    <div class="form-text">Si lo dejas vacío se usa «{{ nombreCatalogo() }}».</div>
+                </div>
+
+                <div class="col-md-5 col-lg-4">
+                    <span class="form-label d-block">Requiere {{ nombreCatalogo() }}</span>
+                    <div class="selector-si-no" role="radiogroup" [attr.aria-label]="'Requiere ' + nombreCatalogo()">
+                        <input type="radio" class="btn-check" [id]="idBase() + '-req-si'" [name]="idBase() + '-requerido'"
+                            [checked]="form().requerido" (change)="set('requerido', true)" />
+                        <label class="btn btn-outline-primary btn-sm" [for]="idBase() + '-req-si'">Sí</label>
+                        <input type="radio" class="btn-check" [id]="idBase() + '-req-no'" [name]="idBase() + '-requerido'"
+                            [checked]="!form().requerido" (change)="set('requerido', false)" />
+                        <label class="btn btn-outline-primary btn-sm" [for]="idBase() + '-req-no'">No</label>
+                    </div>
+                </div>
+
+                @if (!form().requerido) {
+                    <div class="col-12">
+                        <div class="estado estado--sistema w-100">
+                            <ion-icon name="information-circle-outline" class="flex-shrink-0" aria-hidden="true"></ion-icon>
+                            <span>La fase no se ejecutará en las campañas de esta plantilla. Puedes guardarla aunque esté incompleta.</span>
+                        </div>
+                    </div>
+                }
+
+                <!-- Origen de los datos -->
+                <div class="col-12">
+                    <h4 class="seccion-fase">Origen de los datos</h4>
+                    <div class="opciones-origen" role="radiogroup" aria-label="Origen de los datos">
+                        <label class="opcion-origen" [class.opcion-origen--activa]="!form().esMicroservicio">
+                            <input type="radio" class="visually-hidden" [name]="idBase() + '-origen'"
+                                [checked]="!form().esMicroservicio" (change)="set('esMicroservicio', false)" />
+                            <ion-icon name="server-outline" class="opcion-origen__icono" aria-hidden="true"></ion-icon>
+                            <span>
+                                <span class="opcion-origen__titulo">Base de datos</span>
+                                <span class="txt-ayuda d-block">Consulta SQL y/o procedimiento almacenado</span>
+                            </span>
+                            <ion-icon name="checkmark-circle" class="opcion-origen__check" aria-hidden="true"></ion-icon>
+                        </label>
+                        <label class="opcion-origen" [class.opcion-origen--activa]="form().esMicroservicio">
+                            <input type="radio" class="visually-hidden" [name]="idBase() + '-origen'"
+                                [checked]="form().esMicroservicio" (change)="set('esMicroservicio', true)" />
+                            <ion-icon name="git-network-outline" class="opcion-origen__icono" aria-hidden="true"></ion-icon>
+                            <span>
+                                <span class="opcion-origen__titulo">Microservicio</span>
+                                <span class="txt-ayuda d-block">Método publicado en el bus de mensajes</span>
+                            </span>
+                            <ion-icon name="checkmark-circle" class="opcion-origen__check" aria-hidden="true"></ion-icon>
+                        </label>
+                    </div>
+                </div>
+
+                @if (!form().esMicroservicio) {
+                    <!-- Opción 1: base de datos -->
+                    <div class="col-12">
+                        <div class="panel-origen">
+                        <div class="row g-3">
+                            <div class="col-md-6">
+                                <label [for]="idBase() + '-conexion'" class="form-label">Servidor de datos</label>
+                                <select class="form-select" [id]="idBase() + '-conexion'" (change)="set('conexion', valor($event))">
+                                    <option value="" [selected]="!form().conexion">Base de datos de promociones (PRINCIPAL)</option>
+                                    @for (c of conexionesExtra(); track c) {
+                                        <option [value]="c" [selected]="form().conexion === c">{{ c }}</option>
+                                    }
+                                    @if (form().conexion && !conexionesExtra().includes(form().conexion)) {
+                                        <option [value]="form().conexion" selected>{{ form().conexion }} (no disponible)</option>
+                                    }
+                                </select>
+                            </div>
+
+                            <div class="col-12">
+                                <div class="d-flex flex-wrap justify-content-between align-items-end gap-2 mb-1">
+                                    <label [for]="idBase() + '-query'" class="form-label mb-0">Consulta SQL</label>
+                                    <div class="d-flex flex-wrap align-items-center gap-1">
+                                        <span class="txt-ayuda me-1">Insertar variable:</span>
+                                        @for (v of variables; track v.nombre) {
+                                            <button type="button" class="chip-variable" [title]="v.descripcion"
+                                                (click)="insertarVariable(queryRef, v.nombre)">{{ v.nombre }}</button>
+                                        }
+                                    </div>
+                                </div>
+                                <textarea #queryRef class="form-control campo-codigo" rows="5" spellcheck="false"
+                                    [id]="idBase() + '-query'" [class.is-invalid]="errores().query || errores().origen"
+                                    [value]="form().query" (input)="set('query', valor($event))"
+                                    placeholder="SELECT c.cliente_id, c.nombre&#10;FROM OPENJSON(&#64;detalles) WITH (cliente_id INT) d&#10;JOIN promo.clientes c ON c.cliente_id = d.cliente_id"></textarea>
+                                @if (errores().query) {
+                                    <div class="mensaje-error mt-1">
+                                        <ion-icon name="alert-circle-outline" aria-hidden="true"></ion-icon> {{ errores().query }}
+                                    </div>
+                                }
+                                <div class="form-text">
+                                    Una sola sentencia que inicie con <code>SELECT</code> o <code>WITH</code>; sin INSERT, UPDATE,
+                                    DELETE, EXEC, INTO, DECLARE, SET ni DROP. <code>&#64;detalles</code> es un JSON con los clientes que
+                                    siguen activos.
+                                </div>
+                            </div>
+
+                            <div class="col-md-8">
+                                <label [for]="idBase() + '-proc'" class="form-label">Procedimiento SQL</label>
+                                <div class="input-group">
+                                    <span class="input-group-text"><ion-icon name="code-slash-outline" aria-hidden="true"></ion-icon></span>
+                                    <input type="text" class="form-control campo-codigo" [id]="idBase() + '-proc'"
+                                        spellcheck="false" autocomplete="off"
+                                        [class.is-invalid]="errores().procedimiento || errores().origen"
+                                        [value]="form().procedimiento" (input)="set('procedimiento', valor($event))"
+                                        placeholder="promo.sp_matriz_riesgo_campana" />
+                                </div>
+                                @if (errores().procedimiento) {
+                                    <div class="mensaje-error mt-1">
+                                        <ion-icon name="alert-circle-outline" aria-hidden="true"></ion-icon> {{ errores().procedimiento }}
+                                    </div>
+                                }
+                                <div class="form-text">
+                                    Solo el nombre, sin EXEC ni parámetros. El sistema le envía <code>&#64;ejecucionId</code>,
+                                    <code>&#64;detalles</code> y <code>&#64;parametros</code>.
+                                </div>
+                            </div>
+
+                            @if (errores().origen) {
+                                <div class="col-12">
+                                    <div class="mensaje-error">
+                                        <ion-icon name="alert-circle-outline" aria-hidden="true"></ion-icon> {{ errores().origen }}
+                                    </div>
+                                </div>
+                            } @else if (esManual() && !form().query.trim() && !form().procedimiento.trim()) {
+                                <div class="col-12">
+                                    <div class="txt-ayuda d-flex align-items-center gap-1">
+                                        <ion-icon name="information-circle-outline" aria-hidden="true"></ion-icon>
+                                        Con análisis manual la consulta y el procedimiento son opcionales.
+                                    </div>
+                                </div>
+                            }
+                        </div>
+                        </div>
+                    </div>
+                } @else {
+                    <!-- Opción 2: microservicio -->
+                    <div class="col-12">
+                        <div class="panel-origen">
+                            <label [for]="idBase() + '-ms'" class="form-label">Método de microservicio</label>
+                            <div class="input-group">
+                                <span class="input-group-text"><ion-icon name="git-network-outline" aria-hidden="true"></ion-icon></span>
+                                <input type="text" class="form-control campo-codigo" [id]="idBase() + '-ms'"
+                                    spellcheck="false" autocomplete="off"
+                                    [class.is-invalid]="errores().microservicio"
+                                    [value]="form().microservicio" (input)="set('microservicio', valor($event))"
+                                    placeholder="scoring.evaluar.clientes" />
+                            </div>
+                            @if (errores().microservicio) {
+                                <div class="mensaje-error mt-1">
+                                    <ion-icon name="alert-circle-outline" aria-hidden="true"></ion-icon> {{ errores().microservicio }}
+                                </div>
+                            }
+                            <div class="form-text">Formato <code>servicio.accion.recurso</code>, sin espacios, <code>*</code> ni <code>&gt;</code>.</div>
+                        </div>
+                    </div>
+                }
+
+                <!-- Configuración propia de la fase -->
+                <div class="col-12">
+                    <h4 class="seccion-fase">Configuración</h4>
+                    <div class="row g-3">
+
+                        @if (aplica('requiereAprobacion')) {
+                            <div class="col-md-6">
+                                <label class="opcion-switch" [for]="idBase() + '-aprobacion'">
+                                    <span>
+                                        <span class="fw-semibold d-block">Requiere aprobación para lista de clientes</span>
+                                        <span class="txt-ayuda">Alguien debe aprobar el resultado antes de seguir.</span>
+                                    </span>
+                                    <span class="form-check form-switch mb-0 flex-shrink-0">
+                                        <input class="form-check-input" type="checkbox" role="switch" [id]="idBase() + '-aprobacion'"
+                                            [checked]="form().requiereAprobacion" (change)="set('requiereAprobacion', marcado($event))" />
+                                    </span>
+                                </label>
+                            </div>
+                        }
+
+                        @if (aplica('generarDatosRiesgo')) {
+                            <div class="col-md-6">
+                                <label class="opcion-switch" [for]="idBase() + '-datos-riesgo'">
+                                    <span>
+                                        <span class="fw-semibold d-block">Requiere generar datos para análisis de riesgos</span>
+                                        <span class="txt-ayuda">Prepara la información antes de evaluar.</span>
+                                    </span>
+                                    <span class="form-check form-switch mb-0 flex-shrink-0">
+                                        <input class="form-check-input" type="checkbox" role="switch" [id]="idBase() + '-datos-riesgo'"
+                                            [checked]="form().generarDatosRiesgo" (change)="set('generarDatosRiesgo', marcado($event))" />
+                                    </span>
+                                </label>
+                            </div>
+                        }
+
+                        @if (aplica('tipoRiesgo')) {
+                            <div class="col-12">
+                                <span class="form-label d-block" [class.obligatorio]="form().requerido">Tipo de análisis de riesgo</span>
+                                <div class="selector-tipo" role="radiogroup" aria-label="Tipo de análisis de riesgo">
+                                    @for (t of catalogos().tiposAnalisis; track t.codigo) {
+                                        <input type="radio" class="btn-check" [id]="idBase() + '-riesgo-' + t.codigo"
+                                            [name]="idBase() + '-tipo-riesgo'" [checked]="form().tipoRiesgo === t.codigo"
+                                            (change)="set('tipoRiesgo', t.codigo)" />
+                                        <label class="btn btn-outline-primary btn-sm" [for]="idBase() + '-riesgo-' + t.codigo">{{ t.nombre }}</label>
+                                    }
+                                </div>
+                                @if (errores().tipoRiesgo) {
+                                    <div class="mensaje-error mt-1">
+                                        <ion-icon name="alert-circle-outline" aria-hidden="true"></ion-icon> {{ errores().tipoRiesgo }}
+                                    </div>
+                                }
+                            </div>
+                        }
+
+                        @if (aplica('definicionOferta')) {
+                            <div class="col-12">
+                                <span class="form-label d-block" [class.obligatorio]="form().requerido">Definición de ofertas</span>
+                                <div class="selector-tipo" role="radiogroup" aria-label="Definición de ofertas">
+                                    @for (t of catalogos().tiposAnalisis; track t.codigo) {
+                                        <input type="radio" class="btn-check" [id]="idBase() + '-oferta-' + t.codigo"
+                                            [name]="idBase() + '-definicion-oferta'" [checked]="form().definicionOferta === t.codigo"
+                                            (change)="set('definicionOferta', t.codigo)" />
+                                        <label class="btn btn-outline-primary btn-sm" [for]="idBase() + '-oferta-' + t.codigo">{{ t.nombre }}</label>
+                                    }
+                                </div>
+                                @if (errores().definicionOferta) {
+                                    <div class="mensaje-error mt-1">
+                                        <ion-icon name="alert-circle-outline" aria-hidden="true"></ion-icon> {{ errores().definicionOferta }}
+                                    </div>
+                                }
+                            </div>
+                        }
+
+                        @if (aplica('reglasOferta')) {
+                            <div class="col-12">
+                                <label [for]="idBase() + '-reglas'" class="form-label">Reglas para generación de ofertas</label>
+                                <textarea class="form-control" rows="3" [id]="idBase() + '-reglas'" [attr.maxlength]="reglasMax"
+                                    [class.is-invalid]="errores().reglasOferta"
+                                    [value]="form().reglasOferta" (input)="set('reglasOferta', valor($event))"
+                                    placeholder="Ej. Monto preaprobado según capacidad de pago"></textarea>
+                                <div class="form-text text-end num-tabular">{{ form().reglasOferta.length }}/{{ reglasMax }}</div>
+                            </div>
+                        }
+                    </div>
+                </div>
+
+                <!-- Carta de la promoción -->
+                @if (aplica('documento')) {
+                    <div class="col-12">
+                        <h4 class="seccion-fase">Carta de la promoción</h4>
+
+                        @if (carta(); as archivo) {
+                            <div class="archivo archivo--pendiente">
+                                <ion-icon name="document-text-outline" class="archivo__icono" aria-hidden="true"></ion-icon>
+                                <div class="min-w-0 flex-grow-1">
+                                    <div class="fw-semibold text-break">{{ archivo.name }}</div>
+                                    <div class="txt-ayuda">{{ tamanio(archivo.size) }} · Se subirá al guardar</div>
+                                </div>
+                                <button type="button" class="btn btn-secondary btn-sm" (click)="cartaChange.emit(null)">
+                                    <ion-icon name="close-outline" aria-hidden="true"></ion-icon> Descartar
+                                </button>
+                            </div>
+                        } @else if (tieneCartaGuardada() && !quitarCarta()) {
+                            <div class="archivo">
+                                <ion-icon name="document-text-outline" class="archivo__icono" aria-hidden="true"></ion-icon>
+                                <div class="min-w-0 flex-grow-1">
+                                    <div class="fw-semibold text-break">{{ original().documentoNombre || 'Carta de la promoción' }}</div>
+                                    <div class="txt-ayuda">Documento de Word guardado</div>
+                                </div>
+                                <div class="d-flex flex-wrap gap-2">
+                                    <button type="button" class="btn btn-outline-primary btn-sm" [disabled]="descargando()"
+                                        (click)="descargar.emit()">
+                                        @if (descargando()) {
+                                            <span class="spinner-border spinner-border-sm" aria-hidden="true"></span>
+                                        } @else {
+                                            <ion-icon name="download-outline" aria-hidden="true"></ion-icon>
+                                        }
+                                        Descargar
+                                    </button>
+                                    @if (!soloLectura()) {
+                                        <button type="button" class="btn btn-secondary btn-sm" (click)="archivoRef.click()">
+                                            <ion-icon name="swap-horizontal-outline" aria-hidden="true"></ion-icon> Reemplazar
+                                        </button>
+                                        <button type="button" class="btn btn-outline-danger btn-sm" (click)="quitarCartaChange.emit(true)">
+                                            <ion-icon name="trash-outline" aria-hidden="true"></ion-icon> Quitar
+                                        </button>
+                                    }
+                                </div>
+                            </div>
+                        } @else {
+                            @if (quitarCarta()) {
+                                <div class="estado estado--advertencia w-100 justify-content-between flex-wrap mb-2">
+                                    <span class="d-inline-flex align-items-center gap-2">
+                                        <ion-icon name="trash-outline" class="flex-shrink-0" aria-hidden="true"></ion-icon>
+                                        La carta «{{ original().documentoNombre }}» se quitará al guardar.
+                                    </span>
+                                    <button type="button" class="btn btn-secondary btn-sm" (click)="quitarCartaChange.emit(false)">
+                                        Deshacer
+                                    </button>
+                                </div>
+                            }
+                            @if (soloLectura()) {
+                                <div class="txt-secundario">Esta plantilla no tiene carta.</div>
+                            } @else {
+                                <label class="zona-archivo" [class.zona-archivo--activa]="arrastrando()"
+                                    (dragover)="onDragOver($event)" (dragleave)="arrastrando.set(false)" (drop)="onDrop($event)">
+                                    <ion-icon name="cloud-upload-outline" class="zona-archivo__icono" aria-hidden="true"></ion-icon>
+                                    <span class="fw-semibold">Arrastra la carta aquí o <span class="enlace">elige un archivo</span></span>
+                                    <span class="txt-ayuda">Documento de Word (.docx) de hasta 10 MB</span>
+                                    <input type="file" class="visually-hidden" [accept]="cartaAccept" (change)="onArchivo($event)" />
+                                </label>
+                            }
+                        }
+
+                        <!-- Para "Reemplazar" -->
+                        <input #archivoRef type="file" class="d-none" [accept]="cartaAccept" (change)="onArchivo($event)" />
+
+                        @if (cartaError() || errores().carta) {
+                            <div class="mensaje-error mt-1">
+                                <ion-icon name="alert-circle-outline" aria-hidden="true"></ion-icon> {{ cartaError() || errores().carta }}
+                            </div>
+                        }
+                        <div class="form-text">La carta se sube después de guardar la fase.</div>
+                    </div>
+                }
+            </div>
+            </fieldset>
+
+            @if (original().configurada && original().usuarioModificacion) {
+                <div class="txt-ayuda mt-3 pt-2 border-top">
+                    Última modificación por {{ original().usuarioModificacion }}
+                    @if (original().fechaModificacion) { · {{ original().fechaModificacion }} }
+                </div>
+            }
+        </div>
+    }
+</section>

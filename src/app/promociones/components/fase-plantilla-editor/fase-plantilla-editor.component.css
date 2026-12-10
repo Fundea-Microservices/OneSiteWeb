@@ -1,0 +1,376 @@
+/* Colores y tipografía: roles de src/styles/identidad (colores.css / tipografia.css). */
+
+:host {
+  display: block;
+}
+
+/* ─── Acordeón ─────────────────────────────────────────────────── */
+.fase {
+  --fase-acento: var(--color-neutro-400);
+  --fase-acento-fondo: var(--ui-superficie-alta);
+  --fase-acento-texto: var(--ui-texto-etiqueta);
+
+  position: relative;
+  background-color: var(--ui-superficie);
+  border: 1px solid var(--ui-borde);
+  border-left: 4px solid var(--fase-acento);
+  border-radius: 0.5rem;
+  scroll-margin-top: 1rem;
+  transition: box-shadow 0.15s ease-in-out, border-color 0.15s ease-in-out;
+}
+
+.fase[data-estado="completa"] {
+  --fase-acento: var(--color-exito-600);
+  --fase-acento-fondo: var(--color-exito-600);
+  --fase-acento-texto: #FFFFFF;
+}
+
+.fase[data-estado="incompleta"] {
+  --fase-acento: var(--color-advertencia-600);
+  --fase-acento-fondo: var(--color-advertencia-50);
+  --fase-acento-texto: var(--color-advertencia-800);
+}
+
+.fase[data-estado="error"] {
+  --fase-acento: var(--color-error-600);
+  --fase-acento-fondo: var(--color-error-600);
+  --fase-acento-texto: #FFFFFF;
+}
+
+.fase[data-estado="omitida"] {
+  --fase-acento: var(--color-neutro-300);
+}
+
+.fase--abierta {
+  box-shadow: 0 4px 14px rgba(16, 24, 40, 0.08);
+}
+
+.fase__cabecera {
+  display: flex;
+  align-items: center;
+  gap: 0.875rem;
+  width: 100%;
+  padding: 0.875rem 1rem;
+  border: 0;
+  border-radius: 0.5rem;
+  background: transparent;
+  color: var(--ui-texto);
+  text-align: left;
+}
+
+.fase__cabecera:hover {
+  background-color: var(--color-neutro-50);
+}
+
+.fase--abierta .fase__cabecera {
+  border-bottom: 1px solid var(--ui-borde);
+  border-radius: 0.5rem 0.5rem 0 0;
+}
+
+/* Número de la fase; cambia a ícono según el estado (el color nunca es el único indicador). */
+.fase__marca {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 2.25rem;
+  height: 2.25rem;
+  border: 2px solid var(--fase-acento);
+  border-radius: 999px;
+  background-color: var(--fase-acento-fondo);
+  color: var(--fase-acento-texto);
+  font-weight: var(--font-weight-bold);
+  font-size: var(--tam-tabla);
+}
+
+.fase[data-estado="omitida"] .fase__marca {
+  border-style: dashed;
+}
+
+.fase__marca ion-icon {
+  font-size: 1.125rem;
+}
+
+.fase__titulo {
+  display: flex;
+  flex-direction: column;
+  gap: 0.125rem;
+  min-width: 0;
+  flex: 1 1 auto;
+}
+
+.fase__nombre {
+  font-weight: var(--font-weight-bold);
+  font-size: var(--tam-cuerpo);
+  color: var(--ui-texto-titulo);
+  line-height: var(--leading-compacto);
+}
+
+.fase__resumen {
+  font-size: var(--tam-etiqueta);
+  color: var(--ui-texto-suave);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.fase__etiquetas {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 0.375rem;
+  flex-shrink: 0;
+}
+
+.punto {
+  font-size: 0.5rem;
+}
+
+.fase__chevron {
+  flex-shrink: 0;
+  font-size: 1.125rem;
+  color: var(--ui-texto-tenue);
+  transition: transform 0.2s ease;
+}
+
+.fase--abierta .fase__chevron {
+  transform: rotate(180deg);
+}
+
+.fase__cuerpo {
+  padding: 1.25rem 1rem 1rem;
+  animation: aparecer 0.18s ease-out;
+}
+
+@keyframes aparecer {
+  from { opacity: 0; transform: translateY(-4px); }
+  to   { opacity: 1; transform: none; }
+}
+
+@media (max-width: 575.98px) {
+  .fase__cabecera {
+    flex-wrap: wrap;
+  }
+
+  .fase__etiquetas {
+    order: 3;
+    width: 100%;
+    justify-content: flex-start;
+    padding-left: 3.125rem;
+  }
+
+  .fase__resumen {
+    white-space: normal;
+  }
+}
+
+fieldset {
+  min-width: 0;
+}
+
+/* Subtítulo de cada bloque del formulario. */
+.seccion-fase {
+  margin: 0.5rem 0 0.75rem;
+  padding-bottom: 0.375rem;
+  border-bottom: 1px solid var(--ui-borde);
+  font-size: var(--tam-etiqueta);
+  font-weight: var(--font-weight-bold);
+  color: var(--ui-texto-subtitulo);
+}
+
+/* ─── Selectores ───────────────────────────────────────────────── */
+.selector-si-no,
+.selector-tipo {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 0.375rem;
+}
+
+.selector-si-no .btn {
+  min-width: 4.5rem;
+}
+
+/* Origen de los datos: dos tarjetas que se excluyen. */
+.opciones-origen {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr));
+  gap: 0.75rem;
+}
+
+.opcion-origen {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.875rem 1rem;
+  border: 1px solid var(--ui-borde-fuerte);
+  border-radius: 0.5rem;
+  background-color: var(--ui-superficie);
+  cursor: pointer;
+  transition: border-color 0.15s ease-in-out, background-color 0.15s ease-in-out;
+}
+
+.opcion-origen:hover {
+  border-color: var(--ui-accion);
+}
+
+.opcion-origen:has(input:focus-visible) {
+  outline: var(--ui-foco-ancho) solid var(--ui-foco);
+  outline-offset: var(--ui-foco-separacion);
+}
+
+.opcion-origen--activa {
+  border-color: var(--ui-accion);
+  background-color: var(--ui-accion-suave);
+  box-shadow: inset 0 0 0 1px var(--ui-accion);
+}
+
+fieldset:disabled .opcion-origen {
+  cursor: not-allowed;
+}
+
+.opcion-origen__icono {
+  flex-shrink: 0;
+  font-size: 1.5rem;
+  color: var(--ui-accion);
+}
+
+.opcion-origen__titulo {
+  display: block;
+  font-weight: var(--font-weight-bold);
+  color: var(--ui-texto-titulo);
+}
+
+.opcion-origen__check {
+  margin-left: auto;
+  flex-shrink: 0;
+  font-size: 1.25rem;
+  color: var(--ui-accion);
+  opacity: 0;
+  transform: scale(0.6);
+  transition: opacity 0.15s ease, transform 0.15s ease;
+}
+
+.opcion-origen--activa .opcion-origen__check {
+  opacity: 1;
+  transform: none;
+}
+
+.panel-origen {
+  padding: 1rem;
+  border: 1px dashed var(--ui-borde-fuerte);
+  border-radius: 0.5rem;
+  background-color: var(--color-neutro-50);
+}
+
+/* Interruptor con texto: toda la tarjeta es clicable. */
+.opcion-switch {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  height: 100%;
+  padding: 0.75rem 1rem;
+  border: 1px solid var(--ui-borde);
+  border-radius: 0.5rem;
+  cursor: pointer;
+}
+
+.opcion-switch:hover {
+  background-color: var(--color-neutro-50);
+}
+
+fieldset:disabled .opcion-switch {
+  cursor: not-allowed;
+}
+
+/* ─── SQL y variables ──────────────────────────────────────────── */
+.campo-codigo {
+  font-family: var(--tipo-codigo);
+  font-size: var(--tam-etiqueta);
+}
+
+textarea.campo-codigo {
+  min-height: 7.5rem;
+  resize: vertical;
+}
+
+.chip-variable {
+  padding: 0.125rem 0.5rem;
+  border: 1px solid var(--color-primario-200);
+  border-radius: 999px;
+  background-color: var(--ui-accion-suave);
+  color: var(--color-informacion-800);
+  font-family: var(--tipo-codigo);
+  font-size: var(--tam-ayuda);
+  line-height: 1.4;
+}
+
+.chip-variable:hover:not(:disabled) {
+  background-color: var(--ui-accion-suave-alta);
+}
+
+.chip-variable:disabled {
+  opacity: 0.6;
+}
+
+code {
+  color: var(--ui-texto-etiqueta);
+}
+
+/* ─── Carta ────────────────────────────────────────────────────── */
+.zona-archivo {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.25rem;
+  padding: 1.5rem 1rem;
+  border: 2px dashed var(--ui-borde-fuerte);
+  border-radius: 0.5rem;
+  background-color: var(--color-neutro-50);
+  text-align: center;
+  cursor: pointer;
+  transition: border-color 0.15s ease-in-out, background-color 0.15s ease-in-out;
+}
+
+.zona-archivo:hover,
+.zona-archivo--activa {
+  border-color: var(--ui-accion);
+  background-color: var(--ui-accion-suave);
+}
+
+.zona-archivo:has(input:focus-visible) {
+  outline: var(--ui-foco-ancho) solid var(--ui-foco);
+  outline-offset: var(--ui-foco-separacion);
+}
+
+.zona-archivo__icono {
+  font-size: 2rem;
+  color: var(--ui-accion);
+}
+
+.archivo {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.75rem 1rem;
+  border: 1px solid var(--ui-borde);
+  border-radius: 0.5rem;
+  background-color: var(--ui-superficie);
+}
+
+.archivo--pendiente {
+  border-color: var(--color-informacion-200);
+  background-color: var(--color-informacion-50);
+}
+
+.archivo__icono {
+  flex-shrink: 0;
+  font-size: 1.75rem;
+  color: var(--ui-accion);
+}
+
+.min-w-0 {
+  min-width: 0;
+}

@@ -1,0 +1,339 @@
+<nav class="my-2" style="--bs-breadcrumb-divider: '>';" aria-label="breadcrumb">
+    <ol class="breadcrumb">
+        <li class="breadcrumb-item"><a [routerLink]="['/fundea']">Inicio</a></li>
+        <li class="breadcrumb-item">Promoción masiva</li>
+        <li class="breadcrumb-item"><a [routerLink]="[rutaListado]">Plantillas de campaña</a></li>
+        <li class="breadcrumb-item active" aria-current="page">{{ nuevo() ? 'Nueva plantilla' : form().nombre || 'Plantilla' }}</li>
+    </ol>
+</nav>
+
+@if (cargando()) {
+    <div class="card">
+        <div class="card-body text-center py-5">
+            <div class="spinner-border spinner-border-sm text-primary" role="status">
+                <span class="visually-hidden">Cargando...</span>
+            </div>
+            <span class="ms-2">Cargando plantilla...</span>
+        </div>
+    </div>
+} @else if (noEncontrada()) {
+    <div class="card">
+        <div class="card-body py-5 d-flex flex-column align-items-center gap-3 text-center">
+            <div class="estado estado--error">
+                <ion-icon name="alert-circle-outline" aria-hidden="true"></ion-icon>
+                No se encontró la plantilla de campaña. Puede que el enlace no sea correcto.
+            </div>
+            <a class="btn btn-secondary" [routerLink]="[rutaListado]">
+                <ion-icon name="arrow-back-outline" aria-hidden="true"></ion-icon> Volver al listado
+            </a>
+        </div>
+    </div>
+} @else if (nuevo() && soloLectura()) {
+    <div class="card">
+        <div class="card-body py-5 d-flex flex-column align-items-center gap-3 text-center">
+            <div class="estado estado--informacion">
+                <ion-icon name="lock-closed-outline" aria-hidden="true"></ion-icon>
+                Solo los administradores pueden crear plantillas de campaña.
+            </div>
+            <a class="btn btn-secondary" [routerLink]="[rutaListado]">
+                <ion-icon name="arrow-back-outline" aria-hidden="true"></ion-icon> Volver al listado
+            </a>
+        </div>
+    </div>
+} @else {
+
+    <!-- ─── Encabezado ──────────────────────────────────────── -->
+    <header class="encabezado mb-3">
+        <div class="min-w-0">
+            <h1 class="txt-h2 mb-2 text-break">{{ titulo() }}</h1>
+            <div class="d-flex flex-wrap align-items-center gap-2">
+                @if (plantilla(); as p) {
+                    <code class="codigo">{{ p.codigo }}</code>
+                    <span class="etiqueta-estado"
+                        [class.etiqueta-estado--exito]="p.activo"
+                        [class.etiqueta-estado--sistema]="!p.activo">
+                        {{ p.activo ? 'Activa' : 'Inactiva' }}
+                    </span>
+                    @if (p.tipo?.nombre) {
+                        <span class="txt-secundario d-inline-flex align-items-center gap-1">
+                            <ion-icon name="pricetag-outline" aria-hidden="true"></ion-icon> {{ p.tipo?.nombre }}
+                        </span>
+                    }
+                } @else {
+                    <span class="txt-secundario">Completa los datos generales y configura las fases. Todo se guarda con un solo botón.</span>
+                }
+            </div>
+        </div>
+        <div class="progreso-mini" [attr.aria-label]="progreso().listas + ' de ' + progreso().total + ' fases listas'">
+            <svg viewBox="0 0 36 36" class="progreso-mini__anillo" aria-hidden="true">
+                <circle cx="18" cy="18" r="15.5" class="progreso-mini__fondo" />
+                <circle cx="18" cy="18" r="15.5" class="progreso-mini__valor"
+                    [attr.stroke-dasharray]="(progreso().porcentaje * 0.974) + ' 100'" />
+            </svg>
+            <div>
+                <div class="fw-bold num-tabular text-start">{{ progreso().listas }}/{{ progreso().total }}</div>
+                <div class="txt-ayuda">fases listas</div>
+            </div>
+        </div>
+    </header>
+
+    @if (soloLectura()) {
+        <div class="estado estado--informacion w-100 mb-3">
+            <ion-icon name="eye-outline" class="flex-shrink-0" aria-hidden="true"></ion-icon>
+            <span>Estás en modo consulta. Solo los administradores pueden modificar plantillas y fases.</span>
+        </div>
+    }
+
+    <!-- ─── 1. Datos generales ──────────────────────────────── -->
+    <section class="card mb-3" id="datos-generales">
+        <div class="card-header d-flex align-items-center gap-2">
+            <span class="paso-seccion" aria-hidden="true">1</span>
+            <span>Datos generales</span>
+            @if (plantillaModificada() && !nuevo()) {
+                <span class="etiqueta-estado etiqueta-estado--informacion ms-auto">Sin guardar</span>
+            }
+        </div>
+        <div class="card-body">
+            <fieldset [disabled]="soloLectura()">
+                <div class="row g-3">
+                    <div class="col-md-8">
+                        <label for="plantillaNombre" class="form-label obligatorio">Nombre</label>
+                        <input type="text" id="plantillaNombre" class="form-control" [attr.maxlength]="limites.nombre"
+                            [class.is-invalid]="enviado() && erroresPlantilla().nombre"
+                            [value]="form().nombre" (input)="set('nombre', valor($event))"
+                            placeholder="Ej. Clientes distinguidos 2026" />
+                        @if (enviado() && erroresPlantilla().nombre) {
+                            <div class="mensaje-error mt-1">{{ erroresPlantilla().nombre }}</div>
+                        }
+                    </div>
+
+                    <div class="col-md-4">
+                        <label for="plantillaCodigo" class="form-label obligatorio">Código</label>
+                        <input type="text" id="plantillaCodigo" class="form-control font-monospace text-uppercase"
+                            [attr.maxlength]="limites.codigo" autocomplete="off" spellcheck="false"
+                            [class.is-invalid]="enviado() && erroresPlantilla().codigo"
+                            [value]="form().codigo" (input)="set('codigo', valor($event))"
+                            placeholder="Ej. DIST-2026" />
+                        @if (enviado() && erroresPlantilla().codigo) {
+                            <div class="mensaje-error mt-1">{{ erroresPlantilla().codigo }}</div>
+                        }
+                        <div class="form-text">Único. Se guarda en mayúsculas.</div>
+                    </div>
+
+                    @if (cambioDeCodigo()) {
+                        <div class="col-12">
+                            <div class="estado estado--advertencia w-100">
+                                <ion-icon name="warning-outline" class="flex-shrink-0" aria-hidden="true"></ion-icon>
+                                <span>
+                                    El código cambiará de <code>{{ plantilla()?.codigo }}</code> a
+                                    <code>{{ form().codigo.trim().toUpperCase() || '—' }}</code>.
+                                </span>
+                            </div>
+                        </div>
+                    }
+
+                    <div class="col-md-6">
+                        <label for="plantillaTipo" class="form-label obligatorio">Tipo de campaña</label>
+                        <select id="plantillaTipo" class="form-select"
+                            [class.is-invalid]="enviado() && erroresPlantilla().tipoId"
+                            (change)="set('tipoId', valor($event))">
+                            <option value="" [selected]="!form().tipoId" disabled>Selecciona un tipo...</option>
+                            @for (t of opcionesTipo(); track t.id) {
+                                <option [value]="t.id" [selected]="form().tipoId === t.id">
+                                    {{ t.nombre }}{{ t.inactivo ? ' (inactivo)' : '' }}
+                                </option>
+                            }
+                        </select>
+                        @if (enviado() && erroresPlantilla().tipoId) {
+                            <div class="mensaje-error mt-1">{{ erroresPlantilla().tipoId }}</div>
+                        }
+                    </div>
+
+                    <div class="col-sm-6 col-md-3">
+                        <label for="plantillaInicio" class="form-label">Fecha de inicio</label>
+                        <input type="date" id="plantillaInicio" class="form-control"
+                            [class.is-invalid]="erroresPlantilla().fechas"
+                            [value]="form().fechaInicio" (change)="set('fechaInicio', valor($event))" />
+                    </div>
+
+                    <div class="col-sm-6 col-md-3">
+                        <label for="plantillaFin" class="form-label">Fecha fin</label>
+                        <input type="date" id="plantillaFin" class="form-control" [min]="form().fechaInicio"
+                            [class.is-invalid]="erroresPlantilla().fechas"
+                            [value]="form().fechaFin" (change)="set('fechaFin', valor($event))" />
+                    </div>
+
+                    <div class="col-12 mt-1">
+                        @if (erroresPlantilla().fechas) {
+                            <div class="mensaje-error">{{ erroresPlantilla().fechas }}</div>
+                        } @else if (duracionDias(); as dias) {
+                            <div class="txt-ayuda text-md-end">
+                                <ion-icon name="calendar-outline" class="align-middle" aria-hidden="true"></ion-icon>
+                                Vigente durante {{ dias }} {{ dias === 1 ? 'día' : 'días' }}
+                            </div>
+                        } @else {
+                            <div class="txt-ayuda text-md-end">Las fechas son opcionales: sin fechas, la plantilla no tiene vigencia definida.</div>
+                        }
+                    </div>
+
+                    <div class="col-lg-6">
+                        <label for="plantillaDescripcion" class="form-label">Descripción</label>
+                        <textarea id="plantillaDescripcion" rows="4" class="form-control" [attr.maxlength]="limites.descripcion"
+                            [value]="form().descripcion" (input)="set('descripcion', valor($event))"
+                            placeholder="A qué clientes va dirigida y qué busca la campaña..."></textarea>
+                        <div class="form-text text-end num-tabular">{{ form().descripcion.length }}/{{ limites.descripcion }}</div>
+                    </div>
+
+                    <div class="col-lg-6">
+                        <label for="plantillaPoliticas" class="form-label">Políticas</label>
+                        <textarea id="plantillaPoliticas" rows="4" class="form-control"
+                            [value]="form().politicas" (input)="set('politicas', valor($event))"
+                            placeholder="Condiciones y políticas que aplican a la campaña..."></textarea>
+                    </div>
+
+                    <div class="col-12">
+                        <label class="superficie p-3 d-flex justify-content-between align-items-center gap-3 mb-0 opcion-activa"
+                            for="plantillaActivo">
+                            <span>
+                                <span class="fw-semibold d-block">Plantilla activa</span>
+                                <span class="txt-ayuda">Solo las plantillas activas se pueden usar para crear campañas.</span>
+                            </span>
+                            <span class="form-check form-switch mb-0 flex-shrink-0">
+                                <input class="form-check-input" type="checkbox" role="switch" id="plantillaActivo"
+                                    [checked]="form().activo" (change)="set('activo', marcado($event))" />
+                                <span class="form-check-label">{{ form().activo ? 'Activa' : 'Inactiva' }}</span>
+                            </span>
+                        </label>
+                    </div>
+                </div>
+            </fieldset>
+        </div>
+    </section>
+
+    <!-- ─── 2. Fases ────────────────────────────────────────── -->
+    <section class="card mb-3" id="fases">
+        <div class="card-header d-flex flex-wrap align-items-center gap-2">
+            <span class="paso-seccion" aria-hidden="true">2</span>
+            <span>Fases de la campaña</span>
+            <div class="ms-auto d-flex gap-1">
+                <button type="button" class="btn btn-link btn-sm text-decoration-none" (click)="expandirTodas()">
+                    <ion-icon name="chevron-expand-outline" aria-hidden="true"></ion-icon> Expandir todas
+                </button>
+                <button type="button" class="btn btn-link btn-sm text-decoration-none" (click)="contraerTodas()">
+                    <ion-icon name="chevron-collapse-outline" aria-hidden="true"></ion-icon> Contraer todas
+                </button>
+            </div>
+        </div>
+
+        <div class="card-body">
+            <p class="txt-secundario mb-3">
+                Cada campaña recorre estas fases en orden. En cada una indica de dónde salen los datos (base de datos o
+                microservicio) y qué se hace con ellos. Una fase que no se requiere se omite y puede quedar incompleta.
+            </p>
+
+            <!-- Flujo: vista rápida de las 4 fases -->
+            <ol class="flujo-fases mb-3" aria-label="Flujo de fases">
+                @for (f of vistaFases(); track f.codigo) {
+                    <li class="flujo-fases__paso" [attr.data-estado]="f.estado"
+                        [class.flujo-fases__paso--abierto]="abiertas().has(f.codigo)">
+                        <button type="button" class="flujo-fases__boton" (click)="irAFase(f.codigo)">
+                            <span class="flujo-fases__marca" aria-hidden="true">
+                                @switch (f.estado) {
+                                    @case ('completa') { <ion-icon name="checkmark-outline"></ion-icon> }
+                                    @case ('error') { <ion-icon name="alert-outline"></ion-icon> }
+                                    @case ('omitida') { <ion-icon name="remove-outline"></ion-icon> }
+                                    @default { {{ f.original.orden }} }
+                                }
+                            </span>
+                            <span class="flujo-fases__nombre">{{ f.nombre }}</span>
+                            <span class="flujo-fases__estado">
+                                {{ etiquetaEstado[f.estado] }}@if (f.modificada) { · sin guardar }
+                            </span>
+                        </button>
+                    </li>
+                }
+            </ol>
+
+            @if (erroresGeneralesFases().length) {
+                <div class="estado estado--error w-100 align-items-start mb-3" role="alert">
+                    <ion-icon name="alert-circle-outline" class="flex-shrink-0 mt-1" aria-hidden="true"></ion-icon>
+                    <ul class="mb-0 ps-3">
+                        @for (msg of erroresGeneralesFases(); track $index) {
+                            <li>{{ msg }}</li>
+                        }
+                    </ul>
+                </div>
+            }
+
+            @if (fasesNoCargadas()) {
+                <div class="estado estado--error w-100 justify-content-between flex-wrap">
+                    <span class="d-inline-flex align-items-center gap-2">
+                        <ion-icon name="cloud-offline-outline" class="flex-shrink-0" aria-hidden="true"></ion-icon>
+                        No se pudieron cargar las fases de la plantilla.
+                    </span>
+                    <button type="button" class="btn btn-outline-primary btn-sm" (click)="cargarFases()">
+                        <ion-icon name="refresh-outline" aria-hidden="true"></ion-icon> Reintentar
+                    </button>
+                </div>
+            } @else {
+                <div class="d-flex flex-column gap-3">
+                    @for (f of vistaFases(); track f.codigo) {
+                        <app-fase-plantilla-editor
+                            [form]="f.form"
+                            [original]="f.original"
+                            [catalogos]="catalogos()"
+                            [estado]="f.estado"
+                            [errores]="f.errores"
+                            [erroresServidor]="f.erroresServidor"
+                            [modificada]="f.modificada"
+                            [abierta]="abiertas().has(f.codigo)"
+                            [soloLectura]="soloLectura() || guardando()"
+                            [carta]="f.carta"
+                            [quitarCarta]="f.quitarCarta"
+                            [descargando]="descargando()"
+                            (toggle)="toggleFase(f.codigo)"
+                            (cambio)="onCambioFase(f.codigo, $event)"
+                            (cartaChange)="onCarta(f.codigo, $event)"
+                            (quitarCartaChange)="onQuitarCarta(f.codigo, $event)"
+                            (descargar)="descargarCarta(f)" />
+                    }
+                </div>
+            }
+        </div>
+    </section>
+
+    <!-- ─── Barra de acciones ───────────────────────────────── -->
+    <div class="barra-acciones">
+        <div class="barra-acciones__estado" role="status">
+            @if (guardando()) {
+                <span class="spinner-border spinner-border-sm text-primary" aria-hidden="true"></span>
+                <span>{{ pasoGuardado() || 'Guardando...' }}</span>
+            } @else if (soloLectura()) {
+                <ion-icon name="eye-outline" aria-hidden="true"></ion-icon>
+                <span>Modo consulta</span>
+            } @else if (hayCambios()) {
+                <span class="punto-cambios" aria-hidden="true"></span>
+                <span>Tienes cambios sin guardar</span>
+            } @else if (!nuevo()) {
+                <ion-icon name="checkmark-circle-outline" class="txt-exito" aria-hidden="true"></ion-icon>
+                <span>Todo está guardado</span>
+            }
+        </div>
+        <div class="d-flex gap-2">
+            <a class="btn btn-secondary" [routerLink]="[rutaListado]" [class.disabled]="guardando()">
+                {{ soloLectura() || !hayCambios() ? 'Regresar' : 'Cancelar' }}
+            </a>
+            @if (!soloLectura()) {
+                <button type="button" class="btn btn-primary px-4" [disabled]="guardando() || (!nuevo() && !hayCambios())"
+                    (click)="guardar()">
+                    @if (guardando()) {
+                        <span class="spinner-border spinner-border-sm me-1" aria-hidden="true"></span> Guardando...
+                    } @else {
+                        <ion-icon name="save-outline" aria-hidden="true"></ion-icon>
+                        {{ nuevo() ? 'Crear plantilla' : 'Guardar cambios' }}
+                    }
+                </button>
+            }
+        </div>
+    </div>
+}

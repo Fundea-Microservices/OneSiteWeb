@@ -539,6 +539,18 @@ export const routes: Routes = [
                         path: 'tipos-campania',
                         loadComponent: () => import('./promociones/pages/tipos-campania-page/tipos-campania-page'),
                     },
+                    {
+                        path: 'plantillas-campania',
+                        loadComponent: () => import('./promociones/pages/plantillas-campania-page/plantillas-campania-page'),
+                    },
+                    {
+                        path: 'plantillas-campania/nueva',
+                        loadComponent: () => import('./promociones/pages/plantilla-campania-page/plantilla-campania-page'),
+                    },
+                    {
+                        path: 'plantillas-campania/:id',
+                        loadComponent: () => import('./promociones/pages/plantilla-campania-page/plantilla-campania-page'),
+                    },
                 ]
             },
         ]
