@@ -526,7 +526,21 @@ export const routes: Routes = [
                 ]
             },
 
-            
+            {
+                path: 'promociones',
+                children: [
+                    {
+                        path: '',
+                        redirectTo: 'tipos-campania',
+                        pathMatch: 'full',
+                    },
+                    // 1. Configuración
+                    {
+                        path: 'tipos-campania',
+                        loadComponent: () => import('./promociones/pages/tipos-campania-page/tipos-campania-page'),
+                    },
+                ]
+            },
         ]
     },
     {

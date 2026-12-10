@@ -1,0 +1,89 @@
+<form #tipoForm="ngForm" (ngSubmit)="onSave(tipoForm)" novalidate class="row g-3">
+
+    <div class="col-md-8">
+        <label for="tipoNombre" class="form-label obligatorio">Nombre</label>
+        <input type="text" id="tipoNombre" name="nombre" class="form-control"
+            [(ngModel)]="form().nombre" #nombre="ngModel"
+            required [maxlength]="limites.nombre"
+            [class.is-invalid]="enviado() && (nombre.invalid || nombreVacio)"
+            placeholder="Ej. Clientes retirados" />
+        @if (enviado() && (nombre.invalid || nombreVacio)) {
+            <div class="mensaje-error mt-1">Ingresa el nombre del tipo de campaña.</div>
+        }
+    </div>
+
+    <div class="col-md-4">
+        <label for="tipoCodigo" class="form-label obligatorio">Código</label>
+        <input type="text" id="tipoCodigo" name="codigo" class="form-control font-monospace text-uppercase"
+            [(ngModel)]="form().codigo" #codigo="ngModel"
+            required [maxlength]="limites.codigo" [pattern]="codigoPattern"
+            autocomplete="off" spellcheck="false"
+            [class.is-invalid]="enviado() && codigo.invalid"
+            placeholder="Ej. CFG-RET" />
+        @if (enviado() && codigo.errors?.['required']) {
+            <div class="mensaje-error mt-1">Ingresa el código.</div>
+        } @else if (enviado() && codigo.errors?.['pattern']) {
+            <div class="mensaje-error mt-1">Solo letras, números, guion (-) y guion bajo (_), sin espacios.</div>
+        }
+        <div class="form-text">Único. Se guarda en mayúsculas.</div>
+    </div>
+
+    @if (cambioDeCodigo) {
+        <div class="col-12">
+            <div class="estado estado--advertencia w-100">
+                <ion-icon name="warning-outline" class="flex-shrink-0" aria-hidden="true"></ion-icon>
+                <span>
+                    El código cambiará de <code>{{ tipo()?.codigo }}</code> a
+                    <code>{{ form().codigo.trim().toUpperCase() || '—' }}</code>.
+                </span>
+            </div>
+        </div>
+    }
+
+    <div class="col-12">
+        <label for="tipoDescripcion" class="form-label">Descripción</label>
+        <textarea id="tipoDescripcion" name="descripcion" rows="4" class="form-control"
+            [(ngModel)]="form().descripcion" [maxlength]="limites.descripcion"
+            placeholder="Qué clientes identifica y para qué se usa este tipo de campaña..."></textarea>
+        <div class="form-text text-end num-tabular">{{ form().descripcion.length }}/{{ limites.descripcion }}</div>
+    </div>
+
+    <div class="col-12">
+        <div class="superficie p-3 d-flex justify-content-between align-items-center gap-3">
+            <div>
+                <div class="fw-semibold">Tipo de campaña activo</div>
+                <div class="txt-ayuda">Solo los tipos activos se pueden elegir al crear una campaña.</div>
+            </div>
+            <div class="form-check form-switch mb-0 flex-shrink-0">
+                <input class="form-check-input" type="checkbox" role="switch"
+                    id="tipoActivo" name="activo" [(ngModel)]="form().activo" />
+                <label class="form-check-label" for="tipoActivo">
+                    {{ form().activo ? 'Activo' : 'Inactivo' }}
+                </label>
+            </div>
+        </div>
+    </div>
+
+    @if (nuevo()) {
+        <div class="col-12">
+            <div class="txt-ayuda">
+                <ion-icon name="information-circle-outline" aria-hidden="true"></ion-icon>
+                Se agregará al final del listado; después puedes moverlo arrastrándolo.
+            </div>
+        </div>
+    }
+
+    <div class="col-12 mt-3 pt-3 border-top d-flex justify-content-end gap-2">
+        <button type="button" class="btn btn-secondary px-4" [disabled]="guardando()" (click)="cancel.emit()">
+            Cancelar
+        </button>
+        <button type="submit" class="btn btn-primary px-4" [disabled]="guardando()">
+            @if (guardando()) {
+                <span class="spinner-border spinner-border-sm me-1" aria-hidden="true"></span> Guardando...
+            } @else {
+                {{ nuevo() ? 'Crear tipo de campaña' : 'Guardar cambios' }}
+            }
+        </button>
+    </div>
+
+</form>
