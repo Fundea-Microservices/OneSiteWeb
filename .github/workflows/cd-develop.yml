@@ -36,10 +36,15 @@ jobs:
 
       - name: Generar environment.prod.ts con Secrets de GitHub
         run: |
-          # Crea o sobrescribe el archivo de producción usando los secrets
+          # Crea o sobrescribe el archivo de producción usando los secrets.
+          # angular.json (configuración production) reemplaza environment.ts por este archivo.
           cat <<EOF > src/environments/environment.prod.ts
+          import { VERSION, VERSION_CODE } from './version';
+
           export const environment = {
               production: true,
+              version: VERSION,
+              versionCode: VERSION_CODE,
               path: '${{ secrets.FUNDEA_DEV_API_URL }}',
               apiPath: '${{ secrets.FUNDEA_DEV_API_URL }}${{secrets.FUNDEA_DEV_PREFIX}}',
               tokenCheckInterval: 5,

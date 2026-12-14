@@ -1,3 +1,5 @@
+import { VERSION, VERSION_CODE } from './version';
+
 //const API_URL = 'https://api.serviciosfundea.org/'
 const API_URL = 'http://localhost:3000/'
 
@@ -8,8 +10,8 @@ const AGENTE = {
 
 export const environment = {
     production: false,
-    version: '1.1.0',
-    versionCode: 10100,
+    version: VERSION,
+    versionCode: VERSION_CODE,
     path: API_URL,
     apiPath: (API_URL) + 'dev', //"dev" en localhost
     tokenCheckInterval: 5, // minutos

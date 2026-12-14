@@ -1,16 +1,14 @@
-const API_URL = 'https://api.fundea.org.gt:3000/'
-
-const AGENTE = {
-    endpoint: 'https://flujoslocales.fundea.org.gt/webhook/file/v1/analisis',
-    apiKey: '1234567890'
-}
+import { VERSION, VERSION_CODE } from './version';
 
 export const environment = {
     production: true,
-    version: '1.1.0',
-    versionCode: 10100,
-    path: API_URL,
-    apiPath: (API_URL) + 'v1',
-    tokenCheckInterval: 5,  // minutos
-    agente: AGENTE
+    version: VERSION,
+    versionCode: VERSION_CODE,
+    path: 'https://SECRET-API-URL.test/',
+    apiPath: 'https://SECRET-API-URL.test/v1',
+    tokenCheckInterval: 5,
+    agente: {
+        endpoint: 'https://SECRET-AGENTE.test',
+        apiKey: 'x'
+    }
 };
